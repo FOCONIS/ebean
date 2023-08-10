@@ -26,8 +26,8 @@ import io.ebeaninternal.server.el.ElPropertyValue;
 import io.ebeaninternal.server.query.STreePropertyAssocOne;
 import io.ebeaninternal.server.query.SqlBeanLoad;
 import io.ebeaninternal.server.query.SqlJoinType;
-
 import jakarta.persistence.PersistenceException;
+
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -131,7 +131,7 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
         importedId = createImportedId(this, targetDescriptor, tableJoin);
         if (importedId == null) {
           throw new PersistenceException("Cannot find imported id for " + fullName() + " from " + targetDescriptor
-          + ". If using native-image, possibly missing reflect-config for the Id property.");
+            + ". If using native-image, possibly missing reflect-config for the Id property.");
         }
       } else {
         exportedProperties = createExported();
@@ -452,6 +452,11 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
   }
 
   @Override
+  public boolean isPrimaryKeyExport() {
+    return primaryKeyExport;
+  }
+
+  @Override
   public void diff(String prefix, Map<String, ValuePair> map, EntityBean newBean, EntityBean oldBean) {
     Object newEmb = (newBean == null) ? null : getValue(newBean);
     Object oldEmb = (oldBean == null) ? null : getValue(oldBean);
@@ -690,6 +695,13 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
     return findMatch(embeddedProp, prop, prop.dbColumn(), tableJoin);
   }
 
+  /**
+   * If column is a primaryKeyExport colum, we can directly use our own ID and do not need to add a join if the relation is not optional
+   */
+  boolean requiresJoin() {
+    return !primaryKeyExport || isNullable();
+  }
+
   @Override
   public boolean isFormula() {
     return super.isFormula() || formula2Select != null;
@@ -701,10 +713,10 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
       if (formula2Select != null) {
         // @Formula2 on @ManyToOne: use formula2 expression as FK selector
         ctx.appendFormula2Select(formula2Select);
-      } else if (primaryKeyExport) {
-        descriptor.idProperty().appendSelect(ctx, subQuery);
-      } else {
+      } else if (requiresJoin()) {
         localHelp.appendSelect(ctx, subQuery);
+      } else {
+        descriptor.idProperty().appendSelect(ctx, subQuery);
       }
     }
   }
@@ -740,7 +752,7 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
 
   @Override
   public void appendFrom(DbSqlContext ctx, SqlJoinType joinType, String manyWhere) {
-    if (!isTransient && !primaryKeyExport) {
+    if (!isTransient && requiresJoin()) {
       if (formula2Select != null) {
         // @Formula2 on @ManyToOne: auto-joins for the formula are handled via formula2JoinIncludes;
         // no additional join SQL is emitted here (the FK value comes from the formula2 SELECT expression)
