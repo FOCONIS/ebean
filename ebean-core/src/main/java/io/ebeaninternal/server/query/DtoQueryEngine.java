@@ -1,7 +1,6 @@
 package io.ebeaninternal.server.query;
 
 import io.ebean.QueryIterator;
-import io.ebeaninternal.api.SpiQuery;
 import io.ebeaninternal.server.core.DtoQueryRequest;
 import io.ebeaninternal.server.persist.Binder;
 import jakarta.persistence.PersistenceException;
@@ -31,11 +30,12 @@ public final class DtoQueryEngine {
       if (defaultFetchSizeFindList > 0) {
         request.setDefaultFetchBuffer(defaultFetchSizeFindList);
       }
-      request.executeSql(binder, SpiQuery.Type.LIST);
+      request.executeSql(binder);
       List<T> rows = new ArrayList<>();
       while (request.next()) {
         rows.add(request.readNextBean());
       }
+      request.putToQueryCache(rows);
       return rows;
 
     } catch (SQLException e) {
@@ -52,7 +52,7 @@ public final class DtoQueryEngine {
     if (autoCommitFalseOnFindIterate) {
       request.setAutoCommitOnFindIterate();
     }
-    request.executeSql(binder, SpiQuery.Type.ITERATE);
+    request.executeSql(binder);
   }
 
   public <T> QueryIterator<T> findIterate(DtoQueryRequest<T> request) {
