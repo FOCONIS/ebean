@@ -184,6 +184,36 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     DB.delete(customer); // cleanup*/
   }
 
+  @Test
+  void toBean_target_manyToOneWithOtherId_doesNotModifyExistingAssociation() {
+    Customer customer = DB.find(Customer.class, 234);
+    Integer fooAddressId = customer.getBillingAddress().getId();
+
+    Address otherAddress = new Address();
+    otherAddress.setLine1("other");
+    DB.save(otherAddress);
+    customer.setBillingAddress(otherAddress);
+    DB.save(customer);
+
+    customer = DB.find(Customer.class, 234);
+    Address existingAddress = customer.getBillingAddress();
+    assertThat(existingAddress.getLine1()).isEqualTo("other");
+
+    DB.json().toBean(customer, "{\"billingAddress\":{\"id\":" + fooAddressId + ",\"line1\":\"bar\"}}");
+
+    assertThat(existingAddress.getId())
+      .as("the previously referenced address must keep its id")
+      .isEqualTo(otherAddress.getId());
+    assertThat(existingAddress.getLine1())
+      .as("the previously referenced address must not be modified")
+      .isEqualTo("other");
+    assertThat(customer.getBillingAddress().getId()).isEqualTo(fooAddressId);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+
+    DB.delete(Customer.class, 234);
+    DB.delete(Address.class, otherAddress.getId());
+  }
+
   private SpiJsonReader createRead(SpiEbeanServer server, BeanDescriptor<Customer> descriptor) {
     StringReader reader = new StringReader("{\"id\":123,\"name\":\"Hello Rob\"}");
     JsonReader parser = server.json().createParser(reader);
