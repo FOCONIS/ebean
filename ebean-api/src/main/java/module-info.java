@@ -21,6 +21,7 @@ module io.ebean.api {
 
   exports io.ebean;
   exports io.ebean.bean;
+  exports io.ebean.bean.extend;
   exports io.ebean.cache;
   exports io.ebean.common;
   exports io.ebean.config;
