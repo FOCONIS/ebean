@@ -56,6 +56,16 @@ abstract class InterceptBase implements EntityBeanIntercept {
     return -1;
   }
 
+  /**
+   * Number of properties including all extension properties.
+   * Subclasses use super.propertyLength() to size their state arrays.
+   */
+  @Override
+  public int propertyLength() {
+    return owner._ebean_getPropertyNames().length
+      + owner._ebean_getExtensionAccessors().getPropertyLength();
+  }
+
   @Override
   public final StringBuilder loadedPropertyKey() {
     final StringBuilder sb = new StringBuilder();
