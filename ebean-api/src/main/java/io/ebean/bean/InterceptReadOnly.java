@@ -13,15 +13,14 @@ import java.util.Set;
  * required for updates such as per property changed, loaded, dirty state, original values
  * bean state etc.
  */
-public class InterceptReadOnly implements EntityBeanIntercept {
+public class InterceptReadOnly extends InterceptBase implements EntityBeanIntercept {
 
-  private final EntityBean owner;
 
   /**
    * Create with a given entity.
    */
   public InterceptReadOnly(Object ownerBean) {
-    this.owner = (EntityBean) ownerBean;
+    super((EntityBean) ownerBean);
   }
 
   @Override
@@ -232,21 +231,6 @@ public class InterceptReadOnly implements EntityBeanIntercept {
   @Override
   public Object origValue(int propertyIndex) {
     return null;
-  }
-
-  @Override
-  public int findProperty(String propertyName) {
-    return 0;
-  }
-
-  @Override
-  public String property(int propertyIndex) {
-    return null;
-  }
-
-  @Override
-  public int propertyLength() {
-    return 0;
   }
 
   @Override
