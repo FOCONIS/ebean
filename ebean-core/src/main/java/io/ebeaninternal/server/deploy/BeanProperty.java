@@ -1,7 +1,7 @@
 package io.ebeaninternal.server.deploy;
 
 import io.avaje.json.JsonReader;
-import io.ebean.DataIntegrityException;
+import io.ebean.LengthCheckException;
 import io.ebean.ModifyAwareType;
 import io.ebean.ValuePair;
 import io.ebean.bean.EntityBean;
@@ -36,7 +36,11 @@ import io.ebeaninternal.server.properties.BeanPropertySetter;
 import io.ebeaninternal.server.query.STreeProperty;
 import io.ebeaninternal.server.query.SqlBeanLoad;
 import io.ebeaninternal.server.query.SqlJoinType;
-import io.ebeaninternal.server.type.*;
+import io.ebeaninternal.server.type.LocalEncryptedType;
+import io.ebeaninternal.server.type.ScalarTypeArray;
+import io.ebeaninternal.server.type.ScalarTypeBoolean;
+import io.ebeaninternal.server.type.ScalarTypeEnum;
+import io.ebeaninternal.server.type.ScalarTypeLogicalType;
 import io.ebeaninternal.util.ValueUtil;
 import io.ebeanservice.docstore.api.mapping.DocMappingBuilder;
 import io.ebeanservice.docstore.api.mapping.DocPropertyMapping;
@@ -576,7 +580,7 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
         if (s.length() > 50) {
           s = s.substring(0, 47) + "...";
         }
-        throw new DataIntegrityException("Cannot bind value '" + s + "' (effective length=" + length + ") to column '" + dbColumn + "' (length=" + dbLength + ")");
+        throw new LengthCheckException("Cannot bind value '" + s + "' (effective length=" + length + ") to column '" + dbColumn + "' (length=" + dbLength + ")");
       }
     }
   }
