@@ -5,7 +5,10 @@ import io.ebean.Transaction;
 
 /**
  * A request to delete a bean by Id value.
+ *
+ * @deprecated use BeanDeleteIdsRequest instead.
  */
+@Deprecated
 public interface BeanDeleteIdRequest {
 
   /**
