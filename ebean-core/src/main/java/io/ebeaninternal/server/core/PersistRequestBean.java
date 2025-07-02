@@ -139,6 +139,7 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
    */
   private boolean preDeleteCalled;
   private boolean preDeleteResult = true;
+  private Map<BeanProperty, Object> previousGeneratedValues;
 
   public PersistRequestBean(SpiEbeanServer server, T bean, Object parentBean, BeanManager<T> mgr, SpiTransaction t,
                             PersistExecute persistExecute, PersistRequest.Type type, int flags) {
@@ -282,6 +283,7 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
           // @Version property must be loaded to be involved — always auto-incremented
           Object value = generatedProperty.getUpdateValue(prop, entityBean, now());
           Object oldVal = prop.getValue(entityBean);
+          rememberGeneratedValue(prop, oldVal);
           setVersionValue(value);
           intercept.setOldValue(prop.propertyIndex(), oldVal);
         }
@@ -289,30 +291,43 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
         // @WhenModified set without invoking interception
         Object oldVal = prop.getValue(entityBean);
         Object value = generatedProperty.getUpdateValue(prop, entityBean, now());
+        rememberGeneratedValue(prop, oldVal);
         prop.setValueChanged(entityBean, value);
         intercept.setOldValue(prop.propertyIndex(), oldVal);
       }
     }
   }
 
-  private void onFailedUpdateUndoGeneratedProperties() {
-    for (BeanProperty prop : beanDescriptor.propertiesGenUpdate()) {
-      if (prop.isVersion() || transaction == null || transaction.isGeneratedPropertiesEnabled()) {
-        // undo version always (it was always set); undo others only if they were set
-        Object oldVal = intercept.origValue(prop.propertyIndex());
-        if (oldVal != null) {
-          prop.setValue(entityBean, oldVal);
-        }
+  private void onInsertGeneratedProperties() {
+    for (BeanProperty prop : beanDescriptor.propertiesGenInsert()) {
+      Object oldVal = prop.getValue(entityBean);
+      if (prop.isVersion() || transaction == null || transaction.isGeneratedPropertiesEnabled() || oldVal == null) {
+        Object value = prop.generatedProperty().getInsertValue(prop, entityBean, now());
+        rememberGeneratedValue(prop, oldVal);
+        prop.setValueChanged(entityBean, value);
       }
     }
   }
 
-  private void onInsertGeneratedProperties() {
-    for (BeanProperty prop : beanDescriptor.propertiesGenInsert()) {
-      if (prop.isVersion() || transaction == null || transaction.isGeneratedPropertiesEnabled() || prop.getValue(entityBean) == null) {
-        Object value = prop.generatedProperty().getInsertValue(prop, entityBean, now());
-        prop.setValueChanged(entityBean, value);
-      }
+  private void rememberGeneratedValue(BeanProperty prop, Object oldVal) {
+    if (previousGeneratedValues == null) {
+      previousGeneratedValues = new HashMap<>();
+    }
+    // Keep the first snapshot even when the original value was null.
+    if (!previousGeneratedValues.containsKey(prop)) {
+      previousGeneratedValues.put(prop, oldVal);
+    }
+  }
+
+  /**
+   * Restore the generated properties written by this request.
+   */
+  @Override
+  public void undo() {
+    if (previousGeneratedValues != null) {
+      Map<BeanProperty, Object> values = previousGeneratedValues;
+      previousGeneratedValues = null;
+      values.forEach((prop, oldVal) -> prop.setValue(entityBean, oldVal));
     }
   }
 
@@ -817,7 +832,7 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
     if (rowCount != 1 && rowCount != Statement.SUCCESS_NO_INFO) {
       if (ConcurrencyMode.VERSION == concurrencyMode) {
         if (type == Type.UPDATE) {
-          onFailedUpdateUndoGeneratedProperties();
+          undo();
         }
         throw new OptimisticLockException("Data has changed. updated row count " + rowCount, null, bean);
       } else if (rowCount == 0 && type == Type.UPDATE) {
