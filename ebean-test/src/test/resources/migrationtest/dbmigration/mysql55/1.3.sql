@@ -66,6 +66,7 @@ alter table `table` modify `index` varchar(255) comment 'this is a comment';
 alter table migtest_e_basic modify status varchar(1);
 alter table migtest_e_basic modify status2 varchar(1) not null default 'N';
 alter table migtest_e_basic modify a_lob varchar(255) not null default 'X';
+alter table migtest_e_basic modify default_test integer default 0;
 alter table migtest_e_basic modify user_id integer not null default 23;
 alter table migtest_e_basic add column description_file longblob;
 alter table migtest_e_basic add column old_boolean tinyint(1) default 0 not null;
