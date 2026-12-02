@@ -44,7 +44,7 @@ class QueryPlanInitTest {
   }
 
   /**
-   * Die bisherige Hash-API verändert dieselbe Auswahl wie die neue API und erhält individuelle Schwellwerte.
+   * Both hash APIs update the same selection and preserve per-hash thresholds.
    */
   @Test
   void legacyHashSelection() {

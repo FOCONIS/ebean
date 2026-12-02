@@ -46,7 +46,7 @@ class ExtendedServerTest extends BaseTestCase {
   }
 
   /**
-   * Generierte Änderungszeitpunkte folgen sowohl der beim Start konfigurierten als auch der später gesetzten Uhr.
+   * Generated modification timestamps follow the clock configured at startup and any replacement set later.
    */
   @ForPlatform(Platform.H2)
   @Test

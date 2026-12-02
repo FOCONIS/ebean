@@ -294,7 +294,7 @@ public class TestNestedTransaction extends BaseTestCase {
   }
 
   /**
-   * Nach einer NOT_SUPPORTED-Transaktion mit einer inneren Transaktion ist die äußere Transaktion wieder aktiv.
+   * The outer transaction resumes after a {@code NOT_SUPPORTED} scope containing an inner transaction closes.
    */
   @Test
   public void test_txn_with_not_supported() {

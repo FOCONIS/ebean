@@ -42,7 +42,7 @@ class TableModStateTest {
   }
 
   /**
-   * Eine Tabellenänderung invalidiert auch einen Cache-Eintrag, dessen Startzeit mit nanoTime erfasst wurde.
+   * A table change invalidates a cache entry whose start time was captured with {@code System.nanoTime()}.
    */
   @Test
   void invalidatesLegacyQueryCacheEntry() {
