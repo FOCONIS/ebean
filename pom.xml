@@ -9,7 +9,7 @@
 
   <groupId>io.ebean</groupId>
   <artifactId>ebean-parent</artifactId>
-  <version>14.11.0</version>
+  <version>14.11.0-FOC1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>ebean parent</name>
@@ -159,6 +159,10 @@
         <repository>
           <id>github-release-migration</id>
           <url>https://maven.pkg.github.com/foconis/ebean-migration</url>
+        </repository>
+        <repository>
+          <id>github-release-datasource</id>
+          <url>https://maven.pkg.github.com/foconis/ebean-datasource</url>
         </repository>
       </repositories>
       <pluginRepositories>
