@@ -1,6 +1,11 @@
 package io.ebean.meta;
 
-import java.util.*;
+import java.util.AbstractSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
 
@@ -9,7 +14,7 @@ import static java.util.Objects.requireNonNull;
  */
 public class QueryPlanInit {
 
-  private final Map<String,Long> hashes = new HashMap<>();
+  private final Map<String, Long> hashes = new HashMap<>();
 
   private boolean all;
 
@@ -50,6 +55,53 @@ public class QueryPlanInit {
    */
   public boolean includeHash(String hash) {
     return all || hashes.containsKey(hash);
+  }
+
+  /**
+   * Return a mutable set backed by the registered hashes.
+   *
+   * @deprecated Use {@link #add(String, long)} and {@link #remove(String)}.
+   */
+  @Deprecated
+  public Set<String> hashes() {
+    return new AbstractSet<>() {
+      @Override
+      public Iterator<String> iterator() {
+        return hashes.keySet().iterator();
+      }
+
+      @Override
+      public int size() {
+        return hashes.size();
+      }
+
+      @Override
+      public boolean add(String hash) {
+        return hashes.putIfAbsent(hash, 0L) == null;
+      }
+
+      @Override
+      public boolean remove(Object hash) {
+        return hashes.remove(hash) != null;
+      }
+
+      @Override
+      public void clear() {
+        hashes.clear();
+      }
+    };
+  }
+
+  /**
+   * Replace the registered hashes. Each hash uses the default threshold.
+   *
+   * @deprecated Use {@link #add(String, long)} to register hashes.
+   */
+  @Deprecated
+  public void hashes(Set<String> hashes) {
+    Set<String> replacement = new HashSet<>(hashes);
+    this.hashes.clear();
+    replacement.forEach(hash -> this.hashes.put(hash, 0L));
   }
 
   /**

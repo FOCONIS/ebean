@@ -27,6 +27,12 @@ import java.util.concurrent.Callable;
 
 @NullMarked
 public class TDSpiServer implements SpiServer {
+
+  @Override
+  public ExtendedServer extended() {
+    throw new UnsupportedOperationException();
+  }
+
   @Override
   public void shutdown() {
 

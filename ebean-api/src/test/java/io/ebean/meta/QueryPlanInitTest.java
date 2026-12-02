@@ -2,6 +2,8 @@ package io.ebean.meta;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class QueryPlanInitTest {
@@ -39,5 +41,29 @@ class QueryPlanInitTest {
     assertThat(init.thresholdMicros("xJunk")).isEqualTo(1000L);
     assertThat(init.thresholdMicros("xOne")).isEqualTo(1000L);
     assertThat(init.thresholdMicros("xTwo")).isEqualTo(2000L);
+  }
+
+  /**
+   * Both hash APIs update the same selection and preserve per-hash thresholds.
+   */
+  @Test
+  void legacyHashSelection() {
+    var init = new QueryPlanInit();
+    init.thresholdMicros(1000);
+    init.hashes(Set.of("one", "two"));
+    init.add("two", 2000);
+
+    Set<String> hashes = init.hashes();
+    assertThat(hashes.add("two")).isFalse();
+    assertThat(init.thresholdMicros("two")).isEqualTo(2000);
+    assertThat(hashes.remove("two")).isTrue();
+    assertThat(hashes.add("three")).isTrue();
+    assertThat(init.includeHash("two")).isFalse();
+    assertThat(init.thresholdMicros("three")).isEqualTo(1000);
+
+    init.hashes(hashes);
+    assertThat(hashes).containsExactlyInAnyOrder("one", "three");
+    hashes.clear();
+    assertThat(init.isEmpty()).isTrue();
   }
 }

@@ -1,5 +1,6 @@
 package io.ebeaninternal.server.transaction;
 
+import io.ebean.cache.QueryCacheEntry;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -7,6 +8,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,6 +39,18 @@ class TableModStateTest {
     assertFalse(tableModState.isValid(setOf("one", "two"), before));
     assertFalse(tableModState.isValid(setOf("three", "two"), before));
 
+  }
+
+  /**
+   * A table change invalidates a cache entry whose start time was captured with {@code System.nanoTime()}.
+   */
+  @Test
+  void invalidatesLegacyQueryCacheEntry() {
+    long before = System.nanoTime();
+    tableModState.touch(setOf("one"));
+
+    var entry = new QueryCacheEntry("value", setOf("one"), before);
+    assertThat(tableModState.isValid(entry)).isFalse();
   }
 
   private Set<String> setOf(String... tables) {

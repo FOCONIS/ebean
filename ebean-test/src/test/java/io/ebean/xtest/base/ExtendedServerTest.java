@@ -45,6 +45,9 @@ class ExtendedServerTest extends BaseTestCase {
     }
   }
 
+  /**
+   * Generated modification timestamps follow the clock configured at startup and any replacement set later.
+   */
   @ForPlatform(Platform.H2)
   @Test
   void fixedClock() {
@@ -53,49 +56,59 @@ class ExtendedServerTest extends BaseTestCase {
     Clock snapshotClock = Clock.fixed(backedSnapshot, Clock.systemUTC().getZone());
 
     Database db = Database.builder()
-      .name("db")
+      .name("fixed-clock-db")
       .loadFromProperties()
       .clock(snapshotClock)
       .addClass(EBasicVer.class)
       .ddlExtra(false)
-      .name("fixed-clock-db")
       .register(false)
       .defaultDatabase(false)
       .build();
 
-    EBasicVer e0 = new EBasicVer("CheckClock");
-    db.save(e0);
+    try {
+      EBasicVer e0 = new EBasicVer("CheckClock");
+      db.save(e0);
 
-    EBasicVer found = db.find(EBasicVer.class, e0.getId());
-    assertThat(found).isNotNull();
+      EBasicVer found = db.find(EBasicVer.class, e0.getId());
+      assertThat(found).isNotNull();
 
-    int count = db
-      .find(EBasicVer.class)
-      .where()
-      .gt("lastUpdate", now)
-      .findCount();
-    assertThat(count).isEqualTo(0);
+      int count = db
+        .find(EBasicVer.class)
+        .where()
+        .gt("lastUpdate", now)
+        .findCount();
+      assertThat(count).isEqualTo(0);
 
-    int count2 = db
-      .find(EBasicVer.class)
-      .where()
-      .ge("lastUpdate", snapshotClock.instant().minusSeconds(60))
-      .findCount();
-    assertThat(count2).isEqualTo(1);
+      int count2 = db
+        .find(EBasicVer.class)
+        .where()
+        .ge("lastUpdate", snapshotClock.instant().minusSeconds(60))
+        .findCount();
+      assertThat(count2).isEqualTo(1);
 
-    int count3 = db
-      .find(EBasicVer.class)
-      .where()
-      .gt("lastUpdate", now)
-      .findCount();
-    assertThat(count3).isEqualTo(0);
+      int count3 = db
+        .find(EBasicVer.class)
+        .where()
+        .gt("lastUpdate", now)
+        .findCount();
+      assertThat(count3).isEqualTo(0);
 
-    int count4 = db
-      .find(EBasicVer.class)
-      .where()
-      .ge("lastUpdate", backedSnapshot.minus(2, ChronoUnit.DAYS))
-      .findCount();
-    assertThat(count4).isEqualTo(1);
+      int count4 = db
+        .find(EBasicVer.class)
+        .where()
+        .ge("lastUpdate", backedSnapshot.minus(2, ChronoUnit.DAYS))
+        .findCount();
+      assertThat(count4).isEqualTo(1);
+
+      Clock replacementClock = Clock.fixed(now.plus(1, ChronoUnit.DAYS), snapshotClock.getZone());
+      db.extended().setClock(replacementClock);
+      found.setName("UpdatedClock");
+      db.save(found);
+
+      assertThat(db.find(EBasicVer.class).where().gt("lastUpdate", now).findCount()).isEqualTo(1);
+    } finally {
+      db.shutdown();
+    }
   }
 
 }
