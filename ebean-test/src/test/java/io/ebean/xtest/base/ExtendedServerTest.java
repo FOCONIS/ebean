@@ -45,6 +45,9 @@ class ExtendedServerTest extends BaseTestCase {
     }
   }
 
+  /**
+   * Generierte Änderungszeitpunkte folgen sowohl der beim Start konfigurierten als auch der später gesetzten Uhr.
+   */
   @ForPlatform(Platform.H2)
   @Test
   void fixedClock() {
@@ -96,6 +99,13 @@ class ExtendedServerTest extends BaseTestCase {
       .ge("lastUpdate", backedSnapshot.minus(2, ChronoUnit.DAYS))
       .findCount();
     assertThat(count4).isEqualTo(1);
+
+    Clock replacementClock = Clock.fixed(now.plus(1, ChronoUnit.DAYS), snapshotClock.getZone());
+    db.extended().setClock(replacementClock);
+    found.setName("UpdatedClock");
+    db.save(found);
+
+    assertThat(db.find(EBasicVer.class).where().gt("lastUpdate", now).findCount()).isEqualTo(1);
   }
 
 }

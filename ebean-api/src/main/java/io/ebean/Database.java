@@ -773,6 +773,14 @@ public interface Database {
   <T> T reference(Class<T> beanType, Object id);
 
   /**
+   * Return the extended API used by existing tests to change the database clock.
+   *
+   * @deprecated Configure the clock with {@link DatabaseBuilder#clock(java.time.Clock)}.
+   */
+  @Deprecated
+  ExtendedServer extended();
+
+  /**
    * Either Insert or Update the bean depending on its state.
    * <p>
    * If there is no current transaction one will be created and committed for

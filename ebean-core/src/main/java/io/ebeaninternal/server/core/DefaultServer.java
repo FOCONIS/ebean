@@ -74,7 +74,7 @@ import static java.util.stream.StreamSupport.stream;
  * The default server side implementation of EbeanServer.
  */
 @NullMarked
-public final class DefaultServer implements SpiServer, SpiEbeanServer {
+public final class DefaultServer implements SpiServer, SpiEbeanServer, ExtendedServer {
 
   private static final System.Logger log = CoreLog.internal;
 
@@ -86,7 +86,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   private final QueryPlanManager queryPlanManager;
   private final ExtraMetrics extraMetrics;
   private final DataTimeZone dataTimeZone;
-  private final Clock clock;
+  private volatile Clock clock;
   private final CallOriginFactory callStackFactory;
   private final Persister persister;
   private final OrmQueryEngine queryEngine;
@@ -414,6 +414,16 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   @Override
   public String name() {
     return serverName;
+  }
+
+  @Override
+  public ExtendedServer extended() {
+    return this;
+  }
+
+  @Override
+  public void setClock(Clock clock) {
+    this.clock = clock;
   }
 
   @Override

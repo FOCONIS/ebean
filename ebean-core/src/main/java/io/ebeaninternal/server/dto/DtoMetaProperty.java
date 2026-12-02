@@ -10,6 +10,7 @@ import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.server.deploy.meta.DeployProperty;
 import io.ebeaninternal.server.deploy.parse.DeployUtil;
 import io.ebeaninternal.server.type.TypeManager;
+
 import java.lang.annotation.Annotation;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;

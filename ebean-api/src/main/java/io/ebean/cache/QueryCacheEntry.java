@@ -31,6 +31,21 @@ public final class QueryCacheEntry {
   }
 
   /**
+   * Create an entry with a timestamp obtained from {@link System#nanoTime()} in this JVM.
+   *
+   * @deprecated Pass an {@link Instant} captured when the operation starts.
+   */
+  @Deprecated
+  public QueryCacheEntry(Object value, Set<String> dependentTables, long nanoTime) {
+    this(value, dependentTables, fromNanoTime(nanoTime));
+  }
+
+  private static Instant fromNanoTime(long nanoTime) {
+    Instant now = Instant.now();
+    return now.minusNanos(System.nanoTime() - nanoTime);
+  }
+
+  /**
    * Return the actual query result.
    */
   public Object value() {
