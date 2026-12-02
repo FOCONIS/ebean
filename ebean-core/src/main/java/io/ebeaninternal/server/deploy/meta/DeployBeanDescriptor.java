@@ -12,8 +12,8 @@ import io.ebean.config.dbplatform.IdType;
 import io.ebean.config.dbplatform.PlatformIdGenerator;
 import io.ebean.event.*;
 import io.ebean.event.changelog.ChangeLogFilter;
-import io.ebean.plugin.Lookups;
 import io.ebean.plugin.DeployBeanDescriptorMeta;
+import io.ebean.plugin.Lookups;
 import io.ebean.text.PathProperties;
 import io.ebean.util.SplitName;
 import io.ebeaninternal.api.ConcurrencyMode;
@@ -158,7 +158,6 @@ public class DeployBeanDescriptor<T> implements DeployBeanDescriptorMeta {
     try {
       final Lookup lookup = Lookups.getLookup(beanType);
       String[] props = (String[]) lookup.findStaticVarHandle(beanType, "_ebean_props", String[].class).get();
-
       for (ExtensionAccessor extension : ExtensionAccessors.read(beanType)) {
         props = concat(props, extension.getProperties());
       }
