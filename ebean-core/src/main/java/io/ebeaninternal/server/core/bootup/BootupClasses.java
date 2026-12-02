@@ -13,14 +13,15 @@ import io.ebean.event.changelog.ChangeLogRegister;
 import io.ebean.event.readaudit.ReadAuditLogger;
 import io.ebean.event.readaudit.ReadAuditPrepare;
 import io.ebean.plugin.CustomDeployParser;
+import io.ebean.plugin.Lookups;
 import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.api.CoreLog;
-
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.lang.annotation.Annotation;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,9 +100,9 @@ public class BootupClasses implements Predicate<Class<?>> {
   public void runServerConfigStartup(DatabaseBuilder config) {
     for (Class<?> cls : serverConfigStartupCandidates) {
       try {
-        ServerConfigStartup newInstance = (ServerConfigStartup) cls.getDeclaredConstructor().newInstance();
+        ServerConfigStartup newInstance = Lookups.newDefaultInstance(cls);
         newInstance.onStart(config);
-      } catch (Exception e) {
+      } catch (Throwable e) {
         // assume that the desired behavior is to fail - add your own try catch if needed
         throw new IllegalStateException("Error running ServerConfigStartup " + cls, e);
       }
@@ -215,12 +216,12 @@ public class BootupClasses implements Predicate<Class<?>> {
    */
   private <T> T create(Class<T> cls, boolean logOnException) {
     try {
-      return cls.getConstructor().newInstance();
+      return Lookups.newDefaultInstance(cls);
     } catch (NoSuchMethodException e) {
       log.log(DEBUG, "Ignore/expected - no default constructor: {0}", e.getMessage());
       return null;
 
-    } catch (Exception e) {
+    } catch (Throwable e) {
       if (logOnException) {
         // not expected but we log and carry on
         log.log(ERROR, "Error creating " + cls, e);

@@ -5,6 +5,7 @@ import io.ebean.annotation.DbJsonB;
 import io.ebean.config.dbplatform.DbPlatformType;
 import io.ebean.core.type.DataReader;
 import io.ebean.core.type.ScalarType;
+import io.ebean.plugin.Lookups;
 import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.server.deploy.meta.DeployProperty;
 import io.ebeaninternal.server.deploy.parse.DeployUtil;
@@ -12,7 +13,6 @@ import io.ebeaninternal.server.type.TypeManager;
 
 import java.lang.annotation.Annotation;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -23,8 +23,6 @@ import java.util.List;
 import java.util.Set;
 
 final class DtoMetaProperty implements DtoReadSet {
-
-  private static final MethodHandles.Lookup LOOKUP = MethodHandles.publicLookup();
 
   private final Class<?> dtoType;
   private final String name;
@@ -100,7 +98,7 @@ final class DtoMetaProperty implements DtoReadSet {
   }
 
   private static MethodHandle lookupMethodHandle(Class<?> dtoType, Method method) throws NoSuchMethodException, IllegalAccessException {
-    return LOOKUP.findVirtual(dtoType, method.getName(), MethodType.methodType(method.getReturnType(), method.getParameterTypes()));
+    return Lookups.getLookup(dtoType).findVirtual(dtoType, method.getName(), MethodType.methodType(method.getReturnType(), method.getParameterTypes()));
   }
 
   static Type propertyType(Method method) {

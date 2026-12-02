@@ -9,7 +9,7 @@
 
   <groupId>io.ebean</groupId>
   <artifactId>ebean-parent</artifactId>
-  <version>14.8.1-FOC30-SNAPSHOT</version>
+  <version>14.11.0-FOC1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>ebean parent</name>
@@ -54,7 +54,7 @@
     <ebean-test-containers.version>7.18</ebean-test-containers.version>
     <ebean-datasource.version>10.16-FOC2</ebean-datasource.version>
     <ebean-agent.version>18.7.0-FOC2</ebean-agent.version>
-    <ebean-maven-plugin.version>14.8.1</ebean-maven-plugin.version>
+    <ebean-maven-plugin.version>14.11.0</ebean-maven-plugin.version>
     <surefire.useModulePath>false</surefire.useModulePath>
     <maven-javadoc-plugin.version>3.10.1</maven-javadoc-plugin.version>
   </properties>

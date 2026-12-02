@@ -13,6 +13,7 @@ import io.ebean.config.dbplatform.PlatformIdGenerator;
 import io.ebean.event.*;
 import io.ebean.event.changelog.ChangeLogFilter;
 import io.ebean.plugin.DeployBeanDescriptorMeta;
+import io.ebean.plugin.Lookups;
 import io.ebean.text.PathProperties;
 import io.ebean.util.SplitName;
 import io.ebeaninternal.api.ConcurrencyMode;
@@ -27,7 +28,7 @@ import io.ebeaninternal.server.rawsql.SpiRawSql;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
 
-import java.lang.reflect.Field;
+import java.lang.invoke.MethodHandles.Lookup;
 import java.util.*;
 
 /**
@@ -58,6 +59,7 @@ public class DeployBeanDescriptor<T> implements DeployBeanDescriptorMeta {
 
   private final DatabaseBuilder.Settings config;
   private final BeanDescriptorManager manager;
+
   /**
    * Map of BeanProperty Linked so as to preserve order.
    */
@@ -154,9 +156,8 @@ public class DeployBeanDescriptor<T> implements DeployBeanDescriptorMeta {
 
   private String[] readPropertyNames() {
     try {
-      Field field = beanType.getField("_ebean_props");
-      String[] props = (String[]) field.get(null);
-
+      final Lookup lookup = Lookups.getLookup(beanType);
+      String[] props = (String[]) lookup.findStaticVarHandle(beanType, "_ebean_props", String[].class).get();
       for (ExtensionAccessor extension : ExtensionAccessors.read(beanType)) {
         props = concat(props, extension.getProperties());
       }

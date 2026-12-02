@@ -8,12 +8,9 @@ import java.time.Clock;
 public interface ExtendedServer {
 
   /**
-   * Deprecated but no yet determined suitable replacement (to support testing only change of clock).
-   * <p>
-   * Set the Clock to use for <code>@WhenCreated</code> and <code>@WhenModified</code>.
-   * <p>
-   * Note that we only expect to change the Clock for testing purposes.
-   * </p>
+   * Change the clock for generated timestamps in tests.
+   *
+   * @deprecated New tests can configure their own database with {@link DatabaseBuilder#clock(Clock)}.
    */
   @Deprecated
   void setClock(Clock clock);

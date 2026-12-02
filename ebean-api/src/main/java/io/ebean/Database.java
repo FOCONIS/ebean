@@ -400,7 +400,7 @@ public interface Database {
    *   // find orders and their customers
    *   List<Order> list = database.find(Order.class)
    *     .fetch("customer")
-   *     .order("id")
+   *     .orderBy("id")
    *     .findList();
    *
    *   // sort by customer name ascending, then by order shipDate
@@ -773,15 +773,11 @@ public interface Database {
   <T> T reference(Class<T> beanType, Object id);
 
   /**
-   * Return the extended API for Database.
-   * <p>
-   * The extended API has the options for executing queries that take an explicit
-   * transaction as an argument.
-   * <p>
-   * Typically, we only need to use the extended API when we do NOT want to use the
-   * usual ThreadLocal based mechanism to obtain the current transaction but instead
-   * supply the transaction explicitly.
+   * Return the extended API used by existing tests to change the database clock.
+   *
+   * @deprecated Configure the clock with {@link DatabaseBuilder#clock(java.time.Clock)}.
    */
+  @Deprecated
   ExtendedServer extended();
 
   /**

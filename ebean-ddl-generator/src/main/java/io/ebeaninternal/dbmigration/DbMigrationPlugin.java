@@ -49,7 +49,7 @@ public class DbMigrationPlugin implements Plugin {
   public static String getLastInit() {
     return lastInit;
   }
-  
+
   public static String getLastMigration() {
     return lastMigration;
   }

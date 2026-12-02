@@ -26,7 +26,7 @@ import java.util.stream.Stream;
 /**
  * Service Provider extension to EbeanServer.
  */
-public interface SpiEbeanServer extends SpiServer, ExtendedServer, BeanCollectionLoader {
+public interface SpiEbeanServer extends SpiServer, BeanCollectionLoader {
 
   /**
    * Return the NOW time from the Clock.
@@ -217,16 +217,6 @@ public interface SpiEbeanServer extends SpiServer, ExtendedServer, BeanCollectio
   void slowQueryCheck(long executionTimeMicros, int rowCount, SpiQuery<?> query);
 
   /**
-   * Start an enhanced transactional method.
-   */
-  void scopedTransactionEnter(TxScope txScope);
-
-  /**
-   * Handle the end of an enhanced Transactional method.
-   */
-  void scopedTransactionExit(Object returnOrThrowable, int opCode);
-
-  /**
    * SqlQuery find single attribute.
    */
   <T> T findSingleAttribute(SpiSqlQuery query, Class<T> cls);
@@ -357,6 +347,8 @@ public interface SpiEbeanServer extends SpiServer, ExtendedServer, BeanCollectio
   <T> FutureIds<T> findFutureIds(SpiQuery<T> query);
 
   <T> FutureList<T> findFutureList(SpiQuery<T> query);
+
+  <K, T> FutureMap<K, T> findFutureMap(SpiQuery<T> query);
 
   <T> PagedList<T> findPagedList(SpiQuery<T> query);
 

@@ -1,14 +1,17 @@
 package org.tests.transaction;
 
-import io.ebean.TxScope;
-import io.ebean.xtest.BaseTestCase;
 import io.ebean.DB;
 import io.ebean.Transaction;
+import io.ebean.TxScope;
+import io.ebean.test.LoggedSql;
+import io.ebean.xtest.BaseTestCase;
+import org.assertj.core.api.ListAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.tests.model.basic.EBasic;
+import org.tests.model.basic.EBasicVer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -251,6 +254,49 @@ public class TestNestedTransaction extends BaseTestCase {
     }
   }
 
+  @Test
+  public void test_txn_nestedWithInnerBatch() {
+    try (Transaction txn1 = DB.beginTransaction()) {
+      txn1.setFlushOnQuery(false);
+      try (Transaction txn2 = DB.beginTransaction()) {
+        LoggedSql.start();
+        txn2.setBatchMode(true);
+
+        EBasicVer basic = new EBasicVer("New name");
+        basic.setId(1000);
+        basic.setDescription("New description");
+        DB.save(basic);
+
+        txn2.flush();
+
+        basic.setName("OtherName");
+        DB.save(basic);
+
+        // should perform a flush
+        txn2.commit();
+
+        ListAssert<String> sqlAssert = assertThat(LoggedSql.stop()).hasSize(6);
+        sqlAssert.element(0).asString().contains("insert into e_basicver");
+        sqlAssert.element(1).asString().contains("-- bind(1000,New name");
+        sqlAssert.element(2).asString().contains("-- executeBatch() size:1");
+        sqlAssert.element(3).asString().contains("update e_basicver");
+        sqlAssert.element(4).asString().contains("-- bind(OtherName,");
+        sqlAssert.element(5).asString().contains("-- executeBatch() size:1");
+      }
+
+      // we expect the changes in the nested transaction to made visible
+      // regardless of the other transactions flushOnQuery mode
+      EBasicVer eBasicVer = DB.find(EBasicVer.class, 1000);
+      assertThat(eBasicVer.getName())
+        .describedAs("changes in nested transaction were not flushed")
+        .isEqualTo("OtherName");
+    }
+  }
+
+  /**
+   * Nach einer NOT_SUPPORTED-Transaktion mit einer inneren Transaktion ist die äußere Transaktion wieder aktiv.
+   */
+  @Test
   public void test_txn_with_not_supported() {
 
     try (Transaction txn1 = DB.beginTransaction()) {

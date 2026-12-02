@@ -51,17 +51,8 @@ public class TDSpiEbeanServer extends TDSpiServer implements SpiEbeanServer {
   }
 
   @Override
-  public ExtendedServer extended() {
-    return this;
-  }
-
-  @Override
   public long clockNow() {
     return System.currentTimeMillis();
-  }
-
-  @Override
-  public void setClock(Clock clock) {
   }
 
   @Override
@@ -664,6 +655,11 @@ public class TDSpiEbeanServer extends TDSpiServer implements SpiEbeanServer {
 
   @Override
   public <T> FutureList<T> findFutureList(SpiQuery<T> query) {
+    return null;
+  }
+
+  @Override
+  public <K, T> FutureMap<K, T> findFutureMap(SpiQuery<T> query) {
     return null;
   }
 

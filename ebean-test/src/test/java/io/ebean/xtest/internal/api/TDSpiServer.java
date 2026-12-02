@@ -27,6 +27,12 @@ import java.util.concurrent.Callable;
 
 @NullMarked
 public class TDSpiServer implements SpiServer {
+
+  @Override
+  public ExtendedServer extended() {
+    throw new UnsupportedOperationException();
+  }
+
   @Override
   public void shutdown() {
 
@@ -188,6 +194,16 @@ public class TDSpiServer implements SpiServer {
   }
 
   @Override
+  public void scopedTransactionEnter(TxScope txScope) {
+
+  }
+
+  @Override
+  public void scopedTransactionExit(Object returnOrThrowable, int opCode) {
+
+  }
+
+  @Override
   public Transaction createTransaction() {
     return null;
   }
@@ -240,11 +256,6 @@ public class TDSpiServer implements SpiServer {
 
   @Override
   public <T> T reference(Class<T> beanType, Object id) {
-    return null;
-  }
-
-  @Override
-  public ExtendedServer extended() {
     return null;
   }
 
