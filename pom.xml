@@ -72,6 +72,14 @@
     </pluginRepository>
   </pluginRepositories>
 
+  <distributionManagement>
+    <repository>
+      <id>favf-sonatype-nexus-releases</id>
+      <name>Foconis Analytics Vilshofen Release Repository</name>
+      <url>https://artifacts.foconis.de/repository/favf-maven-releases/</url>
+    </repository>
+  </distributionManagement>
+
   <dependencies>
 
     <dependency>
