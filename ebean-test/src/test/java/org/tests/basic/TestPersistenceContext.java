@@ -335,7 +335,7 @@ public class TestPersistenceContext extends BaseTestCase {
     DB.find(Customer.class).setId(1).findOne();
 
     PersistenceContext pc = new DefaultPersistenceContext();
-    desc.createReference(1, pc);
+    desc.findReferenceBean(1, pc);
 
     assertThat(pc.get(Customer.class, 1)).isNotNull();
   }

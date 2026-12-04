@@ -9,7 +9,7 @@
 
   <groupId>io.ebean</groupId>
   <artifactId>ebean-parent</artifactId>
-  <version>14.11.0</version>
+  <version>14.11.0-FOC1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>ebean parent</name>
@@ -17,7 +17,7 @@
   <url>https://ebean.io/</url>
 
   <scm>
-    <developerConnection>scm:git:git@github.com:ebean-orm/ebean.git</developerConnection>
+    <developerConnection>scm:git:git@github.com:FOCONIS/ebean.git</developerConnection>
     <tag>HEAD</tag>
   </scm>
 
@@ -50,27 +50,14 @@
     <ebean-annotation.version>8.4</ebean-annotation.version>
     <ebean-ddl-runner.version>2.3</ebean-ddl-runner.version>
     <ebean-migration-auto.version>1.2</ebean-migration-auto.version>
-    <ebean-migration.version>14.2.0</ebean-migration.version>
-    <ebean-test-containers.version>7.7</ebean-test-containers.version>
-    <ebean-datasource.version>9.3</ebean-datasource.version>
+    <ebean-migration.version>14.2.1-FOC1</ebean-migration.version>
+    <ebean-test-containers.version>7.18</ebean-test-containers.version>
+    <ebean-datasource.version>10.16-FOC2</ebean-datasource.version>
     <ebean-agent.version>18.7.0-FOC2</ebean-agent.version>
     <ebean-maven-plugin.version>14.11.0</ebean-maven-plugin.version>
     <surefire.useModulePath>false</surefire.useModulePath>
     <maven-javadoc-plugin.version>3.10.1</maven-javadoc-plugin.version>
   </properties>
-
-  <repositories>
-    <repository>
-      <id>github-release</id>
-      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
-    </repository>
-  </repositories>
-  <pluginRepositories>
-    <pluginRepository>
-      <id>github-release</id>
-      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
-    </pluginRepository>
-  </pluginRepositories>
 
   <dependencies>
 
@@ -117,6 +104,74 @@
   </modules>
 
   <profiles>
+    <profile>
+      <id>foconis</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <distributionManagement>
+        <repository>
+          <id>foconis-release</id>
+          <name>FOCONIS Release Repository</name>
+          <url>https://mvnrepo.foconis.de/repository/release/</url>
+        </repository>
+        <snapshotRepository>
+          <id>foconis-snapshot</id>
+          <name>FOCONIS Snapshot Repository</name>
+          <url>https://mvnrepo.foconis.de/repository/snapshot/</url>
+        </snapshotRepository>
+      </distributionManagement>
+      <repositories>
+        <repository>
+          <id>foconis-release</id>
+          <url>https://mvnrepo.foconis.de/repository/release/</url>
+        </repository>
+        <repository>
+          <id>foconis-snapshot</id>
+          <url>https://mvnrepo.foconis.de/repository/snapshot/</url>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>foconis-release</id>
+          <url>https://mvnrepo.foconis.de/repository/release/</url>
+        </pluginRepository>
+        <pluginRepository>
+          <id>foconis-snapshot</id>
+          <url>https://mvnrepo.foconis.de/repository/snapshot/</url>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+    <profile>
+      <id>github</id>
+      <distributionManagement>
+        <repository>
+          <id>github-release</id>
+          <name>FOCONIS Github Release Repository</name>
+          <url>https://maven.pkg.github.com/foconis/ebean</url>
+        </repository>
+      </distributionManagement>
+      <repositories>
+        <repository>
+          <id>github-release</id>
+          <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+        </repository>
+        <repository>
+          <id>github-release-migration</id>
+          <url>https://maven.pkg.github.com/foconis/ebean-migration</url>
+        </repository>
+        <repository>
+          <id>github-release-datasource</id>
+          <url>https://maven.pkg.github.com/foconis/ebean-datasource</url>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>github-release</id>
+          <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
     <profile>
       <id>central</id>
     </profile>

@@ -55,6 +55,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.text.MessageFormat;
 import java.time.Clock;
 import java.util.*;
 import java.util.concurrent.Callable;
@@ -812,6 +813,12 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   }
 
   @Override
+  public <T> T mergeBeans(T bean, T existing, BeanMergeOptions options) {
+    BeanDescriptor<?> desc = desc(bean.getClass());
+    return (T) desc.mergeBeans(checkEntityBean(bean), (EntityBean) existing, options);
+  }
+
+  @Override
   public void lock(Object bean) {
     BeanDescriptor<?> desc = desc(bean.getClass());
     Object id = desc.id(bean);
@@ -974,6 +981,15 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
     // if determine cost and no origin for AutoTune
     if (query.parentNode() == null) {
       query.setOrigin(createCallOrigin());
+    }
+    if (query.tenantId() != null && currentTenantProvider != null) {
+      Object currentTenant = currentTenantProvider.currentId();
+      if (!Objects.equals(query.tenantId(), currentTenant)) {
+        //throw new UnsupportedOperationException();
+        log.log(WARNING,
+          MessageFormat.format("Performing query for tenant {0}, while current tenant is {1}", query.tenantId(), currentTenant),
+          new Throwable());
+      }
     }
     return new OrmQueryRequest<>(this, queryEngine, query, transaction);
   }
