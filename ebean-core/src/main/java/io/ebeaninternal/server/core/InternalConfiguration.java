@@ -620,6 +620,8 @@ public final class InternalConfiguration {
         return new QueryPlanLoggerSqlServer();
       case ORACLE:
         return new QueryPlanLoggerOracle();
+      case DB2:
+        return new QueryPlanLoggerDb2(config.getQueryPlanOptions());
       case POSTGRES:
         return new QueryPlanLoggerExplain(explain(config, "explain (analyze, costs, verbose, buffers) "));
       case YUGABYTE:
@@ -647,6 +649,11 @@ public final class InternalConfiguration {
 
     NoopDdl(boolean ddlRun) {
       this.ddlRun = ddlRun;
+    }
+
+    @Override
+    public void runDdl() {
+      CoreLog.log.log(ERROR, "Manual DDL run not possible");
     }
 
     @Override

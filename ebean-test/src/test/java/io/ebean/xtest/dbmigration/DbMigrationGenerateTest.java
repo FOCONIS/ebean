@@ -3,6 +3,7 @@ package io.ebean.xtest.dbmigration;
 import io.ebean.Database;
 import io.ebean.annotation.Platform;
 import io.ebean.DatabaseBuilder;
+
 import io.ebean.dbmigration.DbMigration;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -16,7 +17,6 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 
 /**
@@ -108,19 +108,7 @@ public class DbMigrationGenerateTest {
     server.shutdown();
     server = config.build();
     migration.setServer(server);
-    assertThat(migration.generateMigration()).isEqualTo("1.1");
-    assertThat(migration.generateMigration()).isNull(); // subsequent call
-
-
-
-    System.setProperty("ddl.migration.pendingDropsFor", "1.1");
-    assertThat(migration.generateMigration()).isEqualTo("1.2__dropsFor_1.1");
-
-    assertThatThrownBy(()->migration.generateMigration())
-      .isInstanceOf(IllegalArgumentException.class)
-      .hasMessageContaining("No 'pendingDrops'"); // subsequent call
-
-    System.clearProperty("ddl.migration.pendingDropsFor");
+    assertThat(migration.generateMigration()).isEqualTo("1.1,1.2__dropsFor_1.1");
     assertThat(migration.generateMigration()).isNull(); // subsequent call
 
     // and now for v1_2 with
@@ -128,21 +116,12 @@ public class DbMigrationGenerateTest {
     server.shutdown();
     server = config.build();
     migration.setServer(server);
-    assertThat(migration.generateMigration()).isEqualTo("1.3");
-    assertThat(migration.generateMigration()).isNull(); // subsequent call
-
-
-    System.setProperty("ddl.migration.pendingDropsFor", "1.3");
-    assertThat(migration.generateMigration()).isEqualTo("1.4__dropsFor_1.3");
-    assertThatThrownBy(migration::generateMigration)
-      .isInstanceOf(IllegalArgumentException.class)
-      .hasMessageContaining("No 'pendingDrops'"); // subsequent call
-
-    System.clearProperty("ddl.migration.pendingDropsFor");
+    assertThat(migration.generateMigration()).isEqualTo("1.3,1.4__dropsFor_1.3");
     assertThat(migration.generateMigration()).isNull(); // subsequent call
 
     server.shutdown();
     logger.info("end");
   }
+
 
 }
