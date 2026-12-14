@@ -80,19 +80,6 @@
     </repository>
   </distributionManagement>
 
-  <build>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-release-plugin</artifactId>
-        <configuration>
-          <!-- release:perform baut mit diesem Profil, z. B. für Source-Jars -->
-          <releaseProfiles>foconis-release</releaseProfiles>
-        </configuration>
-      </plugin>
-    </plugins>
-  </build>
-
   <dependencies>
 
     <dependency>
@@ -142,8 +129,9 @@
       <id>central</id>
     </profile>
     <profile>
-      <!-- Source-Jars nur beim Release bauen; java11-oss bindet das Source-Plugin nur im Profil central (Maven Central) ein -->
-      <id>foconis-release</id>
+      <!-- Source-Jars nur beim Release bauen: createRelease.sh (Bamboo) ruft release:prepare/perform mit -Prelease auf;
+           java11-oss bindet das Source-Plugin nur im Profil central (Maven Central) ein -->
+      <id>release</id>
       <build>
         <plugins>
           <plugin>
