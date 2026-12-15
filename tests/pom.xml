@@ -36,6 +36,14 @@
         <module>test-kotlin</module>
       </modules>
     </profile>
+    <profile>
+      <!-- All modules regardless of the JDK, so that the maven-release-plugin updates their versions -->
+      <id>release</id>
+      <modules>
+        <module>test-java16</module>
+        <module>test-kotlin</module>
+      </modules>
+    </profile>
   </profiles>
 
 </project>

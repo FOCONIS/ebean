@@ -129,6 +129,46 @@
       <id>central</id>
     </profile>
     <profile>
+      <!-- Activated by the release build, which runs release:prepare/perform with -Prelease.
+           Builds source jars, as java11-oss binds the source plugin only in the 'central' profile. -->
+      <id>release</id>
+      <modules>
+        <!-- -Prelease deactivates the 'default' profile, so the module has to be added here as well -->
+        <module>tests</module>
+      </modules>
+      <properties>
+        <!-- Empty default, can be set with -Darguments=... -->
+        <arguments/>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-release-plugin</artifactId>
+            <version>${maven-release-plugin.version}</version>
+            <configuration>
+              <autoVersionSubmodules>true</autoVersionSubmodules>
+              <!-- The JDK specific test modules are in the reactor to get their versions updated, but must not be built -->
+              <arguments>${arguments} -pl !:test-java16,!:test-kotlin</arguments>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>${maven-source-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
       <id>h2v1</id>
       <properties>
         <h2database.version>1.4.199</h2database.version>
