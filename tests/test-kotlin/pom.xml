@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
     <artifactId>tests</artifactId>
     <groupId>io.ebean</groupId>
-    <version>14.11.0-FOC4-SNAPSHOT</version>
+    <version>14.11.0-FOC4</version>
   </parent>
 
   <artifactId>test-kotlin</artifactId>
@@ -119,16 +117,16 @@
           <execution>
             <id>default-compile</id>
             <phase>none</phase>
-            <configuration/>
+            <configuration />
           </execution>
           <!-- Replacing default-testCompile as it is treated specially by maven -->
           <execution>
             <id>default-testCompile</id>
             <phase>none</phase>
-            <configuration/>
+            <configuration />
           </execution>
           <execution>
-            <configuration/>
+            <configuration />
             <id>java-compile</id>
             <phase>compile</phase>
             <goals>
@@ -136,7 +134,7 @@
             </goals>
           </execution>
           <execution>
-            <configuration/>
+            <configuration />
             <id>java-test-compile</id>
             <phase>test-compile</phase>
             <goals>
