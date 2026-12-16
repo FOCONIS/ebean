@@ -2,6 +2,7 @@ package org.tests.basic;
 
 import io.ebean.xtest.BaseTestCase;
 import io.ebean.DB;
+import io.ebean.Transaction;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.EBasicVer;
 import org.tests.model.basic.UTMaster;
@@ -10,6 +11,7 @@ import jakarta.persistence.OptimisticLockException;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TestIUDVanilla extends BaseTestCase {
@@ -71,14 +73,20 @@ public class TestIUDVanilla extends BaseTestCase {
     e3.update();
   }
 
+  /**
+   * Ein Batch-Update mit einer ungültigen Version scheitert beim Flush und stellt die Version am Bean wieder her.
+   */
   @Test
   public void modifyVersion_expect_optimisticLock() {
     UTMaster e0 = new UTMaster("save me");
-    e0.save();
-
-    // for this case we know 42 should throw OptimisticLockException
-    e0.setVersion(42);
-    assertThrows(OptimisticLockException.class, () -> e0.update());
+    try (Transaction tx = DB.beginTransaction()) {
+      e0.save();
+      e0.setVersion(42);
+      tx.setBatchMode(true);
+      e0.update();
+      assertThatThrownBy(tx::flush).isInstanceOf(OptimisticLockException.class);
+    }
+    assertThat(e0.getVersion()).isEqualTo(42);
   }
 
   @Test
