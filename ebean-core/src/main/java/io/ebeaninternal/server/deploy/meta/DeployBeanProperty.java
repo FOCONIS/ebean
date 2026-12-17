@@ -8,6 +8,7 @@ import io.ebean.config.dbplatform.DbEncrypt;
 import io.ebean.config.dbplatform.DbEncryptFunction;
 import io.ebean.config.dbplatform.ExtraDbTypes;
 import io.ebean.core.type.ScalarType;
+import io.ebean.plugin.DeployBeanPropertyMeta;
 import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.server.core.InternString;
 import io.ebeaninternal.server.deploy.BeanProperty;
@@ -38,7 +39,7 @@ import java.util.Set;
  * Description of a property of a bean. Includes its deployment information such
  * as database column mapping information.
  */
-public class DeployBeanProperty implements DeployProperty {
+public class DeployBeanProperty implements DeployProperty, DeployBeanPropertyMeta {
 
   private static final int ID_ORDER = 1000000;
   private static final int UNIDIRECTIONAL_ORDER = 100000;
@@ -411,6 +412,7 @@ public class DeployBeanProperty implements DeployProperty {
     this.owningType = owningType;
   }
 
+  @Override
   public Class<?> getOwningType() {
     return owningType;
   }
@@ -451,6 +453,7 @@ public class DeployBeanProperty implements DeployProperty {
   /**
    * Return the bean Field associated with this property.
    */
+  @Override
   public Field getField() {
     return field;
   }
@@ -552,6 +555,7 @@ public class DeployBeanProperty implements DeployProperty {
   /**
    * The property is based on a formula.
    */
+  @Override
   public void setSqlFormula(String formulaSelect, String formulaJoin) {
     this.sqlFormulaSelect = formulaSelect;
     this.sqlFormulaJoin = formulaJoin.isEmpty() ? null : formulaJoin;
@@ -674,6 +678,7 @@ public class DeployBeanProperty implements DeployProperty {
   /**
    * The database column name this is mapped to.
    */
+  @Override
   public String getDbColumn() {
     if (sqlFormulaSelect != null) {
       return sqlFormulaSelect;

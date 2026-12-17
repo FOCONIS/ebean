@@ -1,9 +1,10 @@
 package io.ebean.xtest.dbmigration;
 
 import io.ebean.Database;
-import io.ebean.annotation.Platform;
 import io.ebean.DatabaseBuilder;
+import io.ebean.annotation.Platform;
 import io.ebean.dbmigration.DbMigration;
+import io.ebeaninternal.api.DbOffline;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +17,6 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 
 /**
@@ -95,7 +95,7 @@ public class DbMigrationGenerateTest {
     config.settings().getProperties().put("ebean.hana.generateUniqueDdl", "true"); // need to generate unique statements to prevent them from being filtered out as duplicates by the DdlRunner
 
     config.setPackages(Arrays.asList("misc.migration.v1_0"));
-    Database server = config.build();
+    Database server = createServer(config);
     migration.setServer(server);
 
     // then we generate migration scripts for v1_0
@@ -106,43 +106,27 @@ public class DbMigrationGenerateTest {
     // and now for v1_1
     config.setPackages(Arrays.asList("misc.migration.v1_1"));
     server.shutdown();
-    server = config.build();
+    server = createServer(config);
     migration.setServer(server);
-    assertThat(migration.generateMigration()).isEqualTo("1.1");
-    assertThat(migration.generateMigration()).isNull(); // subsequent call
-
-
-
-    System.setProperty("ddl.migration.pendingDropsFor", "1.1");
-    assertThat(migration.generateMigration()).isEqualTo("1.2__dropsFor_1.1");
-
-    assertThatThrownBy(()->migration.generateMigration())
-      .isInstanceOf(IllegalArgumentException.class)
-      .hasMessageContaining("No 'pendingDrops'"); // subsequent call
-
-    System.clearProperty("ddl.migration.pendingDropsFor");
+    assertThat(migration.generateMigration()).isEqualTo("1.1,1.2__dropsFor_1.1");
     assertThat(migration.generateMigration()).isNull(); // subsequent call
 
     // and now for v1_2 with
     config.setPackages(Arrays.asList("misc.migration.v1_2"));
     server.shutdown();
-    server = config.build();
+    server = createServer(config);
     migration.setServer(server);
-    assertThat(migration.generateMigration()).isEqualTo("1.3");
-    assertThat(migration.generateMigration()).isNull(); // subsequent call
-
-
-    System.setProperty("ddl.migration.pendingDropsFor", "1.3");
-    assertThat(migration.generateMigration()).isEqualTo("1.4__dropsFor_1.3");
-    assertThatThrownBy(migration::generateMigration)
-      .isInstanceOf(IllegalArgumentException.class)
-      .hasMessageContaining("No 'pendingDrops'"); // subsequent call
-
-    System.clearProperty("ddl.migration.pendingDropsFor");
+    assertThat(migration.generateMigration()).isEqualTo("1.3,1.4__dropsFor_1.3");
     assertThat(migration.generateMigration()).isNull(); // subsequent call
 
     server.shutdown();
     logger.info("end");
   }
 
+  private static Database createServer(DatabaseBuilder config) {
+    DbOffline.setGenerateMigration();
+    Database server = config.build();
+    DbOffline.reset();
+    return server;
+  }
 }

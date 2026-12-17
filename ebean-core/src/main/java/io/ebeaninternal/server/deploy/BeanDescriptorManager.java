@@ -78,6 +78,7 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
   private final BeanFinderManager beanFinderManager;
   private final PersistListenerManager persistListenerManager;
   private final BeanQueryAdapterManager beanQueryAdapterManager;
+  private final CustomDeployParserManager customDeployParserManager;
   private final NamingConvention namingConvention;
   private final DeployCreateProperties createProperties;
   private final BeanManagerFactory beanManagerFactory;
@@ -91,6 +92,7 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
   private final BootupClasses bootupClasses;
   private final String serverName;
   private final List<BeanDescriptor<?>> elementDescriptors = new ArrayList<>();
+  private final Set<String> managedTables = new HashSet<>();
   private final Map<Class<?>, BeanTable> beanTableMap = new HashMap<>();
   private final Map<String, BeanDescriptor<?>> descMap = new HashMap<>();
   private final Map<String, BeanDescriptor<?>> descQueueMap = new HashMap<>();
@@ -158,6 +160,7 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
     this.persistListenerManager = new PersistListenerManager(bootupClasses);
     this.beanQueryAdapterManager = new BeanQueryAdapterManager(bootupClasses);
     this.beanFinderManager = new BeanFinderManager(bootupClasses);
+    this.customDeployParserManager = new CustomDeployParserManager(bootupClasses);
     this.transientProperties = new TransientProperties();
     this.changeLogPrepare = config.changeLogPrepare(bootupClasses.getChangeLogPrepare());
     this.changeLogListener = config.changeLogListener(bootupClasses.getChangeLogListener());
@@ -309,6 +312,7 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
       readEntityBeanTable();
       readEntityDeploymentAssociations();
       readInheritedIdGenerators();
+      deployInfoMap.values().forEach(customDeployParserManager::parse);
       // creates the BeanDescriptors
       readEntityRelationships();
       List<BeanDescriptor<?>> list = new ArrayList<>(descMap.values());
@@ -427,8 +431,7 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
 
   @Override
   public boolean isTableManaged(String tableName) {
-    return tableToDescMap.get(tableName.toLowerCase()) != null
-      || tableToViewDescMap.get(tableName.toLowerCase()) != null;
+    return managedTables.contains(tableName);
   }
 
   /**
@@ -699,6 +702,9 @@ public final class BeanDescriptorManager implements BeanDescriptorMap, SpiBeanTy
     for (DeployBeanInfo<?> info : deployInfoMap.values()) {
       BeanTable beanTable = createBeanTable(info);
       beanTableMap.put(beanTable.getBeanType(), beanTable);
+      if (beanTable.getBaseTable() != null) {
+        managedTables.add(beanTable.getBaseTable());
+      }
     }
     // register non-id embedded beans (after bean tables are created)
     for (DeployBeanInfo<?> info : embeddedBeans) {

@@ -469,6 +469,7 @@ public class MColumn {
         alterColumn.setCurrentType(type);
         alterColumn.setCurrentNotnull(notnull);
         alterColumn.setCurrentComment(comment);
+        alterColumn.setCurrentDefaultValue(defaultValue);
       }
     }
   }

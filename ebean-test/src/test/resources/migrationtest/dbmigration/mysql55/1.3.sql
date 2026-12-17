@@ -22,6 +22,7 @@ alter table migtest_mtm_m_migtest_mtm_c drop foreign key fk_migtest_mtm_m_migtes
 alter table migtest_mtm_m_phone_numbers drop foreign key fk_migtest_mtm_m_phone_numbers_migtest_mtm_m_id;
 drop index ix_migtest_e_basic_indextest3 on migtest_e_basic;
 drop index ix_migtest_e_basic_indextest6 on migtest_e_basic;
+drop index ix_migtest_e_basic_indextest7 on migtest_e_basic;
 drop index ix_table_textfield2 on `table`;
 -- apply changes
 create table `migtest_QuOtEd` (
@@ -65,6 +66,7 @@ alter table `table` modify `index` varchar(255) comment 'this is a comment';
 alter table migtest_e_basic modify status varchar(1);
 alter table migtest_e_basic modify status2 varchar(1) not null default 'N';
 alter table migtest_e_basic modify a_lob varchar(255) not null default 'X';
+alter table migtest_e_basic modify default_test integer default 0;
 alter table migtest_e_basic modify user_id integer not null default 23;
 alter table migtest_e_basic add column description_file longblob;
 alter table migtest_e_basic add column old_boolean tinyint(1) default 0 not null;
@@ -85,6 +87,7 @@ alter table migtest_e_history6_history modify test_number1 integer;
 -- apply post alter
 alter table migtest_e_basic add constraint uq_migtest_e_basic_indextest2 unique  (indextest2);
 alter table migtest_e_basic add constraint uq_migtest_e_basic_indextest6 unique  (indextest6);
+alter table migtest_e_basic add constraint uq_migtest_e_basic_indextest7 unique  (indextest7);
 alter table migtest_e_history comment = '';
 create view migtest_e_history2_with_history as select * from migtest_e_history2 union all select * from migtest_e_history2_history;
 lock tables migtest_e_history2 write;

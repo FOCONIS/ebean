@@ -10,6 +10,7 @@ import io.ebean.config.dbplatform.IdType;
 import io.ebean.config.dbplatform.PlatformIdGenerator;
 import io.ebean.event.*;
 import io.ebean.event.changelog.ChangeLogFilter;
+import io.ebean.plugin.DeployBeanDescriptorMeta;
 import io.ebean.plugin.Lookups;
 import io.ebean.text.PathProperties;
 import io.ebean.util.SplitName;
@@ -31,11 +32,18 @@ import java.util.*;
 /**
  * Describes Beans including their deployment information.
  */
-public class DeployBeanDescriptor<T> {
+public class DeployBeanDescriptor<T> implements DeployBeanDescriptorMeta {
 
   private static final Map<String, String> EMPTY_NAMED_QUERY = new HashMap<>();
 
   private static final Map<String, SpiRawSql> EMPTY_RAW_MAP = new HashMap<>();
+
+  /**
+   * Returns true, if the table is managed (i.e. an existing m2m relation).
+   */
+  public boolean isTableManaged(String tableName) {
+    return manager.isTableManaged(tableName);
+  }
 
   private static class PropOrder implements Comparator<DeployBeanProperty> {
 
@@ -194,7 +202,7 @@ public class DeployBeanDescriptor<T> {
   /**
    * Return the DeployBeanInfo for the given bean class.
    */
-  DeployBeanInfo<?> getDeploy(Class<?> cls) {
+  public DeployBeanInfo<?> getDeploy(Class<?> cls) {
     return manager.deploy(cls);
   }
 
@@ -600,6 +608,7 @@ public class DeployBeanDescriptor<T> {
    * Return the base table. Only properties mapped to the base table are by
    * default persisted.
    */
+  @Override
   public String getBaseTable() {
     return baseTable;
   }
@@ -677,6 +686,7 @@ public class DeployBeanDescriptor<T> {
   /**
    * Get a BeanProperty by its name.
    */
+  @Override
   public DeployBeanProperty getBeanProperty(String propName) {
     return propMap.get(propName);
   }
@@ -796,6 +806,7 @@ public class DeployBeanDescriptor<T> {
   /**
    * Return a collection of all BeanProperty deployment information.
    */
+  @Override
   public Collection<DeployBeanProperty> propertiesAll() {
     return propMap.values();
   }
@@ -863,6 +874,7 @@ public class DeployBeanDescriptor<T> {
   /**
    * Return the BeanProperty that is the Id.
    */
+  @Override
   public DeployBeanProperty idProperty() {
     if (idProperty != null) {
       return idProperty;
@@ -1107,4 +1119,13 @@ public class DeployBeanDescriptor<T> {
     }
   }
 
+  @Override
+  public String getDiscriminatorColumn() {
+    return inheritInfo == null ? null : inheritInfo.getDiscriminatorColumn();
+  }
+
+  @Override
+  public DeployBeanDescriptorMeta getDeployBeanDescriptorMeta(Class<?> propertyType) {
+    return getDeploy(propertyType).getDescriptor();
+  }
 }
