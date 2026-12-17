@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public class TestDeleteRestrict extends BaseTestCase {
 
   @Test
-  void test() {
+  void delete_foreignKeyViolation_retainsVersion() {
     ResetBasicData.reset();
 
     Customer customer = new Customer();

@@ -73,9 +73,6 @@ public class TestIUDVanilla extends BaseTestCase {
     e3.update();
   }
 
-  /**
-   * A batch update with an invalid version fails on flush and the bean keeps the version it had before the update.
-   */
   @Test
   public void modifyVersion_expect_optimisticLock() {
     UTMaster e0 = new UTMaster("save me");

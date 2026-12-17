@@ -106,12 +106,8 @@ public class TestInsertDuplicateKey extends BaseTestCase {
     doc0.save();
   }
 
-
-  /**
-   * An insert or update that failed with a duplicate key can be retried on the same bean.
-   */
   @Test
-  public void insert_duplicateKey_retry() {
+  public void insertAndUpdate_duplicateKey_retry() {
     Document doc1 = new Document();
     doc1.setTitle("Key1ABC");
     doc1.setBody("one");
@@ -145,7 +141,7 @@ public class TestInsertDuplicateKey extends BaseTestCase {
   }
 
   @Test
-  public void insert_duplicateKey_retryWithBatch() {
+  public void insertAndUpdate_duplicateKey_retryWithBatch() {
     Document doc1 = new Document();
     doc1.setTitle("Key2ABC");
     doc1.setBody("one");
