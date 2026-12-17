@@ -150,6 +150,15 @@ public final class BatchedPstmt implements SpiProfileTransactionEvent {
     }
   }
 
+  /**
+   * Undo the version increment of the requests that have not been executed successfully.
+   */
+  void onFailedUpdateUndoGeneratedProperties() {
+    for (BatchPostExecute item : list) {
+      item.onFailedUpdateUndoGeneratedProperties();
+    }
+  }
+
   private void postExecute() {
     for (BatchPostExecute item : list) {
       item.postExecute();

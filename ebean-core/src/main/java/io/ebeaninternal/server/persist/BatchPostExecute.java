@@ -45,4 +45,11 @@ public interface BatchPostExecute {
    * Add timing metrics for batch persist.
    */
   void addTimingBatch(long startNanos, int batch);
+
+  /**
+   * Undo the version increment after the execution failed.
+   */
+  default void onFailedUpdateUndoGeneratedProperties() {
+    // do nothing by default
+  }
 }

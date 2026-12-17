@@ -305,7 +305,7 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
     }
   }
 
-  private void onFailedUpdateUndoGeneratedProperties() {
+  public void onFailedUpdateUndoGeneratedProperties() {
     for (BeanProperty prop : beanDescriptor.propertiesGenUpdate()) {
       if (prop.isVersion() || transaction == null || transaction.isGeneratedPropertiesEnabled()) {
         // undo version always (it was always set); undo others only if they were set
