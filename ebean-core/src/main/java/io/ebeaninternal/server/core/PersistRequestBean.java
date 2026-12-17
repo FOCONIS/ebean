@@ -305,6 +305,11 @@ public final class PersistRequestBean<T> extends PersistRequest implements BeanP
     }
   }
 
+  /**
+   * Undo the generated properties (such as version and when modified) of a failed update
+   * such that it can be retried. Properties that were null before are not undone.
+   */
+  @Override
   public void onFailedUpdateUndoGeneratedProperties() {
     for (BeanProperty prop : beanDescriptor.propertiesGenUpdate()) {
       if (prop.isVersion() || transaction == null || transaction.isGeneratedPropertiesEnabled()) {

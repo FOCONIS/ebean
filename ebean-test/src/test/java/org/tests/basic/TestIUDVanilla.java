@@ -74,7 +74,7 @@ public class TestIUDVanilla extends BaseTestCase {
   }
 
   /**
-   * Ein Batch-Update mit einer ungültigen Version scheitert beim Flush und stellt die Version am Bean wieder her.
+   * A batch update with an invalid version fails on flush and the bean keeps the version it had before the update.
    */
   @Test
   public void modifyVersion_expect_optimisticLock() {

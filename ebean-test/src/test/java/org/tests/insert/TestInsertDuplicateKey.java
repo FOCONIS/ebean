@@ -108,9 +108,7 @@ public class TestInsertDuplicateKey extends BaseTestCase {
 
 
   /**
-   * Nach einem fehlgeschlagenen Insert bleiben die Version und bei deaktivierter Generierung
-   * vorhandene Audit-Werte erhalten. Ein neu befülltes Feld wird wieder auf null gesetzt,
-   * und mit geändertem Schlüssel kann der Insert wiederholt werden.
+   * An insert or update that failed with a duplicate key can be retried on the same bean.
    */
   @Test
   public void insert_duplicateKey_retry() {

@@ -47,7 +47,7 @@ public interface BatchPostExecute {
   void addTimingBatch(long startNanos, int batch);
 
   /**
-   * Undo the version increment after the execution failed.
+   * Undo the generated properties (such as version and when modified) of a failed update.
    */
   default void onFailedUpdateUndoGeneratedProperties() {
     // do nothing by default
