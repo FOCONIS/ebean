@@ -2,6 +2,7 @@ package org.tests.insert;
 
 import io.ebean.DB;
 import io.ebean.DuplicateKeyException;
+import io.ebean.Transaction;
 import io.ebean.annotation.Transactional;
 import io.ebean.xtest.BaseTestCase;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,10 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.tests.model.draftable.Document;
-
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TestInsertDuplicateKey extends BaseTestCase {
@@ -99,5 +100,72 @@ public class TestInsertDuplicateKey extends BaseTestCase {
     doc0.setTitle("ThisIsAThirdUniqueKey");
     doc0.setBody("insertTheBatch_duplicateKey_catchAndContinue-1");
     doc0.save();
+  }
+
+  @Test
+  public void insertAndUpdate_duplicateKey_retry() {
+    Document doc1 = new Document();
+    doc1.setTitle("Key1ABC");
+    doc1.setBody("one");
+    doc1.save();
+
+    Document doc2 = new Document();
+    doc2.setTitle("Key1ABC");
+    doc2.setBody("clashes with doc1");
+    assertThat(doc2.getVersion()).isNull();
+    assertThatThrownBy(doc2::save).isInstanceOf(DuplicateKeyException.class);
+    assertThat(doc2.getVersion()).isEqualTo(1); // null is semantically equal to version 1
+
+    doc2.setTitle("Key1ABCD");
+    doc2.save();
+    assertThat(doc2.getVersion()).isEqualTo(1);
+
+    doc1.setTitle("Key1ABCD");
+    assertThat(doc1.getVersion()).isEqualTo(1);
+    assertThatThrownBy(doc1::save).isInstanceOf(DuplicateKeyException.class);
+    doc1.setTitle("Key1ABCDE");
+    assertThat(doc1.getVersion()).isEqualTo(1);
+    doc1.save();
+    assertThat(doc1.getVersion()).isEqualTo(2);
+  }
+
+  @Test
+  public void insertAndUpdate_duplicateKey_retryWithBatch() {
+    Document doc1 = new Document();
+    doc1.setTitle("Key2ABC");
+    doc1.setBody("one");
+    doc1.save();
+
+    Document doc2 = new Document();
+    doc2.setTitle("Key2ABC");
+    doc2.setBody("clashes with doc1");
+    assertThat(doc2.getVersion()).isNull();
+    try (Transaction tx = DB.beginTransaction()) {
+      tx.setBatchMode(true);
+      doc2.save();
+      assertThrows(DuplicateKeyException.class, tx::commit);
+    }
+    assertThat(doc2.getVersion()).isEqualTo(1); // null is semantically equal to version 1
+
+    doc2.setTitle("Key2ABCD");
+    doc2.save();
+    assertThat(doc2.getVersion()).isEqualTo(1);
+
+    doc1.setTitle("Key2ABCD");
+    assertThat(doc1.getVersion()).isEqualTo(1);
+    try (Transaction tx = DB.beginTransaction()) {
+      tx.setBatchMode(true);
+      doc1.save();
+      assertThrows(DuplicateKeyException.class, tx::commit);
+    }
+    assertThat(doc1.getVersion()).isEqualTo(1);
+
+    doc1.setTitle("Key2ABCDE");
+    try (Transaction tx = DB.beginTransaction()) {
+      tx.setBatchMode(true);
+      doc1.save();
+      tx.commit();
+    }
+    assertThat(doc1.getVersion()).isEqualTo(2);
   }
 }
