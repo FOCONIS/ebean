@@ -10,14 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.tests.model.draftable.Document;
-
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TestInsertDuplicateKey extends BaseTestCase {
@@ -116,28 +112,21 @@ public class TestInsertDuplicateKey extends BaseTestCase {
     Document doc2 = new Document();
     doc2.setTitle("Key1ABC");
     doc2.setBody("clashes with doc1");
-    Long version = doc2.getVersion();
+    assertThat(doc2.getVersion()).isNull();
     assertThatThrownBy(doc2::save).isInstanceOf(DuplicateKeyException.class);
-    //assertThat(doc2.getVersion()).isEqualTo(version);
-
-    /*Timestamp originalModified = Timestamp.from(Instant.parse("2022-01-02T00:00:00Z"));
-    doc2.setWhenModified(originalModified);
-    try (Transaction tx = DB.beginTransaction()) {
-      tx.setGeneratedPropertiesEnabled(false);
-      assertThatThrownBy(doc2::save).isInstanceOf(DuplicateKeyException.class);
-    }
-    assertThat(doc2.getWhenModified()).isEqualTo(originalModified);
-    assertThat(doc2.getWhenCreated()).isNull();
-    assertThat(doc2.getVersion()).isEqualTo(version);*/
+    assertThat(doc2.getVersion()).isEqualTo(1); // null is semantically equal to version 1
 
     doc2.setTitle("Key1ABCD");
-
     doc2.save();
+    assertThat(doc2.getVersion()).isEqualTo(1);
 
     doc1.setTitle("Key1ABCD");
+    assertThat(doc1.getVersion()).isEqualTo(1);
     assertThatThrownBy(doc1::save).isInstanceOf(DuplicateKeyException.class);
     doc1.setTitle("Key1ABCDE");
+    assertThat(doc1.getVersion()).isEqualTo(1);
     doc1.save();
+    assertThat(doc1.getVersion()).isEqualTo(2);
   }
 
   @Test
@@ -150,24 +139,26 @@ public class TestInsertDuplicateKey extends BaseTestCase {
     Document doc2 = new Document();
     doc2.setTitle("Key2ABC");
     doc2.setBody("clashes with doc1");
-    Long version = doc2.getVersion();
+    assertThat(doc2.getVersion()).isNull();
     try (Transaction tx = DB.beginTransaction()) {
       tx.setBatchMode(true);
       doc2.save();
       assertThrows(DuplicateKeyException.class, tx::commit);
     }
-    //assertEquals(version, doc2.getVersion());
+    assertThat(doc2.getVersion()).isEqualTo(1); // null is semantically equal to version 1
 
     doc2.setTitle("Key2ABCD");
-
     doc2.save();
+    assertThat(doc2.getVersion()).isEqualTo(1);
 
     doc1.setTitle("Key2ABCD");
+    assertThat(doc1.getVersion()).isEqualTo(1);
     try (Transaction tx = DB.beginTransaction()) {
       tx.setBatchMode(true);
       doc1.save();
       assertThrows(DuplicateKeyException.class, tx::commit);
     }
+    assertThat(doc1.getVersion()).isEqualTo(1);
 
     doc1.setTitle("Key2ABCDE");
     try (Transaction tx = DB.beginTransaction()) {
@@ -175,5 +166,6 @@ public class TestInsertDuplicateKey extends BaseTestCase {
       doc1.save();
       tx.commit();
     }
+    assertThat(doc1.getVersion()).isEqualTo(2);
   }
 }
