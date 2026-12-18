@@ -40,7 +40,6 @@ public class TestVirtualProps {
   }*/
 
   @Test
-  @Disabled("EntityExtension port: enabled step by step")
   void testCreate() throws NoSuchFieldException, IllegalAccessException {
     System.out.println(e2);
     //DB.getDefault(); // Init database to start parser
