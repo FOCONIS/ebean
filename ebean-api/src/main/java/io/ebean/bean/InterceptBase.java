@@ -84,6 +84,18 @@ abstract class InterceptBase implements EntityBeanIntercept {
     return -1;
   }
 
+  @Override
+  public final StringBuilder loadedPropertyKey() {
+    final StringBuilder sb = new StringBuilder();
+    final int len = propertyLength();
+    for (int i = 0; i < len; i++) {
+      if (isLoadedProperty(i)) {
+        sb.append(i).append(',');
+      }
+    }
+    return sb;
+  }
+
   /**
    * Number of properties including all extension properties.
    * Subclasses use super.propertyLength() to size their state arrays.
@@ -95,14 +107,46 @@ abstract class InterceptBase implements EntityBeanIntercept {
   }
 
   @Override
-  public final StringBuilder loadedPropertyKey() {
-    final StringBuilder sb = new StringBuilder();
-    final int len = propertyLength();
-    for (int i = 0; i < len; i++) {
-      if (isLoadedProperty(i)) {
-        sb.append(i).append(',');
-      }
+  public Object value(int index) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      return owner._ebean_getField(index);
+    } else {
+      int offset = getOffset(accessor);
+      return getExtensionBean(accessor)._ebean_getField(index - offset);
     }
-    return sb;
+  }
+
+  @Override
+  public Object valueIntercept(int index) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      return owner._ebean_getFieldIntercept(index);
+    } else {
+      int offset = getOffset(accessor);
+      return getExtensionBean(accessor)._ebean_getFieldIntercept(index - offset);
+    }
+  }
+
+  @Override
+  public void setValue(int index, Object value) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      owner._ebean_setField(index, value);
+    } else {
+      int offset = getOffset(accessor);
+      getExtensionBean(accessor)._ebean_setField(index - offset, value);
+    }
+  }
+
+  @Override
+  public void setValueIntercept(int index, Object value) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      owner._ebean_setFieldIntercept(index, value);
+    } else {
+      int offset = getOffset(accessor);
+      getExtensionBean(accessor)._ebean_setFieldIntercept(index - offset, value);
+    }
   }
 }

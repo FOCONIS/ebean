@@ -531,6 +531,26 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
   }
 
   @Override
+  public Object value(int propertyIndex) {
+    return base.value(propertyIndex + offset);
+  }
+
+  @Override
+  public Object valueIntercept(int propertyIndex) {
+    return base.valueIntercept(propertyIndex + offset);
+  }
+
+  @Override
+  public void setValue(int propertyIndex, Object value) {
+    base.setValue(propertyIndex + offset, value);
+  }
+
+  @Override
+  public void setValueIntercept(int propertyIndex, Object value) {
+    base.setValueIntercept(propertyIndex + offset, value);
+  }
+
+  @Override
   public boolean freeze() {
     throw new UnsupportedOperationException();
   }
