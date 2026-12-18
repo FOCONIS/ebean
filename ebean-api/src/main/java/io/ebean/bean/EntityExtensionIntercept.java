@@ -397,12 +397,12 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public void preGetter(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.preGetter(propertyIndex + offset);
   }
 
   @Override
   public void preSetterMany(boolean interceptField, int propertyIndex, Object oldValue, Object newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetterMany(interceptField, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
@@ -417,57 +417,57 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, Object oldValue, Object newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, boolean oldValue, boolean newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, int oldValue, int newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, long oldValue, long newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, double oldValue, double newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, float oldValue, float newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, short oldValue, short newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, char oldValue, char newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, byte oldValue, byte newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, char[] oldValue, char[] newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override
   public void preSetter(boolean intercept, int propertyIndex, byte[] oldValue, byte[] newValue) {
-    throw new UnsupportedOperationException();
+    base.preSetter(intercept, propertyIndex + offset, oldValue, newValue);
   }
 
   @Override

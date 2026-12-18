@@ -175,7 +175,6 @@ public class TestVirtualProps {
   }
 
   @Test
-  @Disabled
   void testInheritance() {
 
     VirtualBaseA base = new VirtualBaseA();
