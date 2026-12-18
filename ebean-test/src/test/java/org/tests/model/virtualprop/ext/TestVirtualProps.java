@@ -6,7 +6,6 @@ import io.ebean.bean.EntityBean;
 import io.ebean.plugin.BeanType;
 import io.ebean.test.LoggedSql;
 import io.ebeaninternal.server.deploy.BeanProperty;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.virtualprop.AbstractVirtualBase;
 import org.tests.model.virtualprop.VirtualBase;
