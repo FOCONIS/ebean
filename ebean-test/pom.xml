@@ -316,7 +316,15 @@
               <goal>testEnhance</goal>
             </goals>
           </execution>
+
         </executions>
+        <dependencies>
+          <dependency>
+            <groupId>io.ebean</groupId>
+            <artifactId>ebean-agent</artifactId>
+            <version>${ebean-agent.version}</version>
+          </dependency>
+        </dependencies>
       </plugin>
     </plugins>
   </build>
