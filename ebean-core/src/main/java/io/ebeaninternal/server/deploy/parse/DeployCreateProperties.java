@@ -2,6 +2,8 @@ package io.ebeaninternal.server.deploy.parse;
 
 import io.ebean.Model;
 import io.ebean.annotation.*;
+import io.ebean.bean.ExtensionAccessor;
+import io.ebean.bean.ExtensionAccessors;
 import io.ebean.core.type.ScalarType;
 import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.api.CoreLog;
@@ -44,6 +46,15 @@ public final class DeployCreateProperties {
     // multi-level generic hierarchies (A extends B<T>, B<T> extends C<T>) resolve correctly.
     Map<TypeVariable<?>, Type> typeMap = TypeReflectHelper.typeVariableMap(desc.getBeanType());
     createProperties(desc, desc.getBeanType(), 0, typeMap);
+    for (ExtensionAccessor info : ExtensionAccessors.read(desc.getBeanType())) {
+      Map<TypeVariable<?>, Type> extensionMap = TypeReflectHelper.typeVariableMap(desc.getBeanType());
+      createProperties(desc, info.getType(), 0, extensionMap);
+      for (DeployBeanProperty prop : desc.propertiesAll()) {
+         if (prop.getOwningType() == info.getType()) {
+           prop.setOwningType(desc.getBeanType());
+         }
+      }
+    }
     desc.sortProperties();
   }
 

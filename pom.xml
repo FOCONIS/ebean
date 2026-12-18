@@ -52,10 +52,23 @@
     <ebean-migration.version>14.4.0</ebean-migration.version>
     <ebean-test-containers.version>8.2</ebean-test-containers.version>
     <ebean-datasource.version>10.12</ebean-datasource.version>
-    <ebean-agent.version>18.7.0</ebean-agent.version>
+    <ebean-agent.version>18.7.0-FOC2</ebean-agent.version>
     <ebean-maven-plugin.version>18.7.0</ebean-maven-plugin.version>
     <surefire.useModulePath>false</surefire.useModulePath>
   </properties>
+
+  <repositories>
+    <repository>
+      <id>github-release</id>
+      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+    </repository>
+  </repositories>
+  <pluginRepositories>
+    <pluginRepository>
+      <id>github-release</id>
+      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+    </pluginRepository>
+  </pluginRepositories>
 
   <dependencies>
 

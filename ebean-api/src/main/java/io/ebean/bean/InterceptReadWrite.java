@@ -96,7 +96,7 @@ public final class InterceptReadWrite extends InterceptBase {
    */
   public InterceptReadWrite(Object ownerBean) {
     super(ownerBean);
-    this.flags = new byte[owner._ebean_getPropertyNames().length];
+    this.flags = new byte[super.propertyLength()];
   }
 
   /**

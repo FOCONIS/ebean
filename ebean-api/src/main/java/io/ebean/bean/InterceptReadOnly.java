@@ -23,7 +23,7 @@ public final class InterceptReadOnly extends InterceptBase {
    */
   public InterceptReadOnly(Object ownerBean) {
     super(ownerBean);
-    this.loaded = new boolean[owner._ebean_getPropertyNames().length];
+    this.loaded = new boolean[super.propertyLength()];
   }
 
   @Override

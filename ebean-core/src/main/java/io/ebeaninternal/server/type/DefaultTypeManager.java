@@ -16,6 +16,7 @@ import io.ebeaninternal.api.DbOffline;
 import io.ebeaninternal.api.GeoTypeProvider;
 import io.ebeaninternal.server.core.ServiceUtil;
 import io.ebeaninternal.server.core.bootup.BootupClasses;
+import io.ebeaninternal.server.deploy.meta.DeployBeanProperty;
 import io.ebeaninternal.server.deploy.meta.DeployProperty;
 
 import jakarta.persistence.AttributeConverter;
@@ -418,7 +419,16 @@ public final class DefaultTypeManager implements TypeManager {
     if (MutationDetection.DEFAULT == prop.mutationDetection()) {
       prop.setMutationDetection(jsonManager.mutationDetection());
     }
-    var req = new ScalarJsonRequest(jsonManager, dbType, docType, prop.ownerType(), prop.mutationDetection(), prop.name());
+    Class<?> beanType = prop.ownerType();
+    if (prop instanceof DeployBeanProperty) {
+      // EntityExtension: the field is not declared in the hierarchy of the bean type,
+      // so Jackson must look it up in the extension class that declares it
+      Class<?> declaringClass = ((DeployBeanProperty) prop).getField().getDeclaringClass();
+      if (!declaringClass.isAssignableFrom(beanType)) {
+        beanType = declaringClass;
+      }
+    }
+    var req = new ScalarJsonRequest(jsonManager, dbType, docType, beanType, prop.mutationDetection(), prop.name());
     return jsonMapper.createType(req);
   }
 
