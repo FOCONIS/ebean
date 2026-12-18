@@ -22,377 +22,377 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public EntityBean owner() {
-    throw new UnsupportedOperationException();
+    return base.owner();
   }
 
   @Override
   public PersistenceContext persistenceContext() {
-    throw new UnsupportedOperationException();
+    return base.persistenceContext();
   }
 
   @Override
   public void setPersistenceContext(PersistenceContext persistenceContext) {
-    throw new UnsupportedOperationException();
+    base.setPersistenceContext(persistenceContext);
   }
 
   @Override
   public void setNodeUsageCollector(NodeUsageCollector usageCollector) {
-    throw new UnsupportedOperationException();
+    base.setNodeUsageCollector(usageCollector);
   }
 
   @Override
   public Object ownerId() {
-    throw new UnsupportedOperationException();
+    return base.ownerId();
   }
 
   @Override
   public void setOwnerId(Object ownerId) {
-    throw new UnsupportedOperationException();
+    base.setOwnerId(ownerId);
   }
 
   @Override
   public Object embeddedOwner() {
-    throw new UnsupportedOperationException();
+    return base.embeddedOwner();
   }
 
   @Override
   public int embeddedOwnerIndex() {
-    throw new UnsupportedOperationException();
+    return base.embeddedOwnerIndex();
   }
 
   @Override
   public void clearGetterCallback() {
-    throw new UnsupportedOperationException();
+    base.clearGetterCallback();
   }
 
   @Override
   public void registerGetterCallback(PreGetterCallback getterCallback) {
-    throw new UnsupportedOperationException();
+    base.registerGetterCallback(getterCallback);
   }
 
   @Override
   public void setEmbeddedOwner(EntityBean parentBean, int embeddedOwnerIndex) {
-    throw new UnsupportedOperationException();
+    base.setEmbeddedOwner(parentBean, embeddedOwnerIndex);
   }
 
   @Override
   public void setBeanLoader(BeanLoader beanLoader, PersistenceContext ctx) {
-    throw new UnsupportedOperationException();
+    base.setBeanLoader(beanLoader, ctx);
   }
 
   @Override
   public void setBeanLoader(BeanLoader beanLoader) {
-    throw new UnsupportedOperationException();
+    base.setBeanLoader(beanLoader);
   }
 
   @Override
   public boolean isFullyLoadedBean() {
-    throw new UnsupportedOperationException();
+    return base.isFullyLoadedBean();
   }
 
   @Override
   public void setFullyLoadedBean(boolean fullyLoadedBean) {
-    throw new UnsupportedOperationException();
+    base.setFullyLoadedBean(fullyLoadedBean);
   }
 
   @Override
   public boolean isPartial() {
-    throw new UnsupportedOperationException();
+    return base.isPartial();
   }
 
   @Override
   public boolean isDirty() {
-    throw new UnsupportedOperationException();
+    return base.isDirty();
   }
 
   @Override
   public void setEmbeddedDirty(int embeddedProperty) {
-    throw new UnsupportedOperationException();
+    base.setEmbeddedDirty(embeddedProperty + offset);
   }
 
   @Override
   public void setDirty(boolean dirty) {
-    throw new UnsupportedOperationException();
+    base.setDirty(dirty);
   }
 
   @Override
   public boolean isNew() {
-    throw new UnsupportedOperationException();
+    return base.isNew();
   }
 
   @Override
   public boolean isNewOrDirty() {
-    throw new UnsupportedOperationException();
+    return base.isNewOrDirty();
   }
 
   @Override
   public boolean hasIdOnly(int idIndex) {
-    throw new UnsupportedOperationException();
+    return base.hasIdOnly(idIndex + offset);
   }
 
   @Override
   public boolean isReference() {
-    throw new UnsupportedOperationException();
+    return base.isReference();
   }
 
   @Override
   public void setReference(int idPos) {
-    throw new UnsupportedOperationException();
+    base.setReference(idPos + offset);
   }
 
   @Override
   public void setLoadedFromCache(boolean loadedFromCache) {
-    throw new UnsupportedOperationException();
+    base.setLoadedFromCache(loadedFromCache);
   }
 
   @Override
   public boolean isLoadedFromCache() {
-    throw new UnsupportedOperationException();
+    return base.isLoadedFromCache();
   }
 
   @Override
   public void setForceUpdate(boolean forceUpdate) {
-    throw new UnsupportedOperationException();
+    base.setForceUpdate(forceUpdate);
   }
 
   @Override
   public boolean isUpdate() {
-    throw new UnsupportedOperationException();
+    return base.isUpdate();
   }
 
   @Override
   public boolean isLoaded() {
-    throw new UnsupportedOperationException();
+    return base.isLoaded();
   }
 
   @Override
   public void setNew() {
-    throw new UnsupportedOperationException();
+    base.setNew();
   }
 
   @Override
   public void setLoaded() {
-    throw new UnsupportedOperationException();
+    base.setLoaded();
   }
 
   @Override
   public void setLoadedLazy() {
-    throw new UnsupportedOperationException();
+    base.setLoadedLazy();
   }
 
   @Override
   public void setLazyLoadFailure(Object ownerId) {
-    throw new UnsupportedOperationException();
+    base.setLazyLoadFailure(ownerId);
   }
 
   @Override
   public boolean isLazyLoadFailure() {
-    throw new UnsupportedOperationException();
+    return base.isLazyLoadFailure();
   }
 
   @Override
   public boolean isDisableLazyLoad() {
-    throw new UnsupportedOperationException();
+    return base.isDisableLazyLoad();
   }
 
   @Override
   public void setDisableLazyLoad(boolean disableLazyLoad) {
-    throw new UnsupportedOperationException();
+    base.setDisableLazyLoad(disableLazyLoad);
   }
 
   @Override
   public void setEmbeddedLoaded(Object embeddedBean) {
-    throw new UnsupportedOperationException();
+    base.setEmbeddedLoaded(embeddedBean);
   }
 
   @Override
   public boolean isEmbeddedNewOrDirty(Object embeddedBean) {
-    throw new UnsupportedOperationException();
+    return base.isEmbeddedNewOrDirty(embeddedBean);
   }
 
   @Override
   public Object origValue(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.origValue(propertyIndex + offset);
   }
 
   @Override
   public int findProperty(String propertyName) {
-    throw new UnsupportedOperationException();
+    return base.findProperty(propertyName);
   }
 
   @Override
   public String property(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.property(propertyIndex + offset);
   }
 
   @Override
   public int propertyLength() {
-    throw new UnsupportedOperationException();
+    return base.propertyLength();
   }
 
   @Override
   public void setPropertyLoaded(String propertyName, boolean loaded) {
-    throw new UnsupportedOperationException();
+    base.setPropertyLoaded(propertyName, loaded);
   }
 
   @Override
   public void setPropertyUnloaded(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.setPropertyUnloaded(propertyIndex + offset);
   }
 
   @Override
   public void setLoadedProperty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.setLoadedProperty(propertyIndex + offset);
   }
 
   @Override
   public void setLoadedPropertyAll() {
-    throw new UnsupportedOperationException();
+    base.setLoadedPropertyAll();
   }
 
   @Override
   public boolean isLoadedProperty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.isLoadedProperty(propertyIndex + offset);
   }
 
   @Override
   public boolean isChangedProperty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.isChangedProperty(propertyIndex + offset);
   }
 
   @Override
   public boolean isDirtyProperty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.isDirtyProperty(propertyIndex + offset);
   }
 
   @Override
   public void markPropertyAsChanged(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.markPropertyAsChanged(propertyIndex + offset);
   }
 
   @Override
   public void setChangedProperty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.setChangedProperty(propertyIndex + offset);
   }
 
   @Override
   public void setChangeLoaded(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.setChangeLoaded(propertyIndex + offset);
   }
 
   @Override
   public void setEmbeddedPropertyDirty(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.setEmbeddedPropertyDirty(propertyIndex + offset);
   }
 
   @Override
   public void setOriginalValue(int propertyIndex, Object value) {
-    throw new UnsupportedOperationException();
+    base.setOriginalValue(propertyIndex + offset, value);
   }
 
   @Override
   public void setOriginalValueForce(int propertyIndex, Object value) {
-    throw new UnsupportedOperationException();
+    base.setOriginalValueForce(propertyIndex + offset, value);
   }
 
   @Override
   public void setNewBeanForUpdate() {
-    throw new UnsupportedOperationException();
+    base.setNewBeanForUpdate();
   }
 
   @Override
   public Set<String> loadedPropertyNames() {
-    throw new UnsupportedOperationException();
+    return base.loadedPropertyNames();
   }
 
   @Override
   public boolean[] dirtyProperties() {
-    throw new UnsupportedOperationException();
+    return base.dirtyProperties();
   }
 
   @Override
   public Set<String> dirtyPropertyNames() {
-    throw new UnsupportedOperationException();
+    return base.dirtyPropertyNames();
   }
 
   @Override
   public void addDirtyPropertyNames(Set<String> props, String prefix) {
-    throw new UnsupportedOperationException();
+    base.addDirtyPropertyNames(props, prefix);
   }
 
   @Override
   public boolean hasDirtyProperty(Set<String> propertyNames) {
-    throw new UnsupportedOperationException();
+    return base.hasDirtyProperty(propertyNames);
   }
 
   @Override
   public Map<String, ValuePair> dirtyValues() {
-    throw new UnsupportedOperationException();
+    return base.dirtyValues();
   }
 
   @Override
   public void addDirtyPropertyValues(Map<String, ValuePair> dirtyValues, String prefix) {
-    throw new UnsupportedOperationException();
+    base.addDirtyPropertyValues(dirtyValues, prefix);
   }
 
   @Override
   public void addDirtyPropertyValues(BeanDiffVisitor visitor) {
-    throw new UnsupportedOperationException();
+    base.addDirtyPropertyValues(visitor);
   }
 
   @Override
   public StringBuilder dirtyPropertyKey() {
-    throw new UnsupportedOperationException();
+    return base.dirtyPropertyKey();
   }
 
   @Override
   public void addDirtyPropertyKey(StringBuilder sb) {
-    throw new UnsupportedOperationException();
+    base.addDirtyPropertyKey(sb);
   }
 
   @Override
   public StringBuilder loadedPropertyKey() {
-    throw new UnsupportedOperationException();
+    return base.loadedPropertyKey();
   }
 
   @Override
   public boolean[] loaded() {
-    throw new UnsupportedOperationException();
+    return base.loaded();
   }
 
   @Override
   public int lazyLoadPropertyIndex() {
-    throw new UnsupportedOperationException();
+    return base.lazyLoadPropertyIndex() - offset;
   }
 
   @Override
   public String lazyLoadProperty() {
-    throw new UnsupportedOperationException();
+    return base.lazyLoadProperty();
   }
 
   @Override
   public void loadBean(int loadProperty) {
-    throw new UnsupportedOperationException();
+    base.loadBean(loadProperty);
   }
 
   @Override
   public void loadBeanInternal(int loadProperty, BeanLoader loader) {
-    throw new UnsupportedOperationException();
+    base.loadBeanInternal(loadProperty + offset, loader);
   }
 
   @Override
   public void initialisedMany(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.initialisedMany(propertyIndex + offset);
   }
 
   @Override
   public void preGetterCallback(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    base.preGetterCallback(propertyIndex + offset);
   }
 
   @Override
   public void preGetId() {
-    throw new UnsupportedOperationException();
+    base.preGetId();
   }
 
   @Override
@@ -407,12 +407,12 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public void setChangedPropertyValue(int propertyIndex, boolean setDirtyState, Object origValue) {
-    throw new UnsupportedOperationException();
+    base.setChangedPropertyValue(propertyIndex + offset, setDirtyState, origValue);
   }
 
   @Override
   public void setDirtyStatus() {
-    throw new UnsupportedOperationException();
+    base.setDirtyStatus();
   }
 
   @Override
@@ -472,62 +472,62 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public void setOldValue(int propertyIndex, Object oldValue) {
-    throw new UnsupportedOperationException();
+    base.setOldValue(propertyIndex + offset, oldValue);
   }
 
   @Override
   public int sortOrder() {
-    throw new UnsupportedOperationException();
+    return base.sortOrder();
   }
 
   @Override
   public void setSortOrder(int sortOrder) {
-    throw new UnsupportedOperationException();
+    base.setSortOrder(sortOrder);
   }
 
   @Override
   public void setDeletedFromCollection(boolean deletedFromCollection) {
-    throw new UnsupportedOperationException();
+    base.setDeletedFromCollection(deletedFromCollection);
   }
 
   @Override
   public boolean isOrphanDelete() {
-    throw new UnsupportedOperationException();
+    return base.isOrphanDelete();
   }
 
   @Override
   public void setLoadError(int propertyIndex, Exception t) {
-    throw new UnsupportedOperationException();
+    base.setLoadError(propertyIndex + offset, t);
   }
 
   @Override
   public Map<String, Exception> loadErrors() {
-    throw new UnsupportedOperationException();
+    return base.loadErrors();
   }
 
   @Override
   public boolean isChangedProp(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.isChangedProp(propertyIndex + offset);
   }
 
   @Override
   public MutableValueInfo mutableInfo(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.mutableInfo(propertyIndex + offset);
   }
 
   @Override
   public void mutableInfo(int propertyIndex, MutableValueInfo info) {
-    throw new UnsupportedOperationException();
+    base.mutableInfo(propertyIndex + offset, info);
   }
 
   @Override
   public void mutableNext(int propertyIndex, MutableValueNext next) {
-    throw new UnsupportedOperationException();
+    base.mutableNext(propertyIndex + offset, next);
   }
 
   @Override
   public String mutableNext(int propertyIndex) {
-    throw new UnsupportedOperationException();
+    return base.mutableNext(propertyIndex + offset);
   }
 
   @Override
@@ -552,6 +552,7 @@ public class EntityExtensionIntercept implements EntityBeanIntercept {
 
   @Override
   public boolean freeze() {
-    throw new UnsupportedOperationException();
+    // extensions have no descriptor and are frozen via the properties of their base bean
+    throw new UnsupportedOperationException("never expected");
   }
 }
