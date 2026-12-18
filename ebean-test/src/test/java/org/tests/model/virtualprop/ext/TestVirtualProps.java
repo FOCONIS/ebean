@@ -97,7 +97,6 @@ public class TestVirtualProps {
   }
 
   @Test
-  @Disabled("EntityExtension port: enabled step by step")
   void testCreateMany() {
 
     VirtualBase base1 = new VirtualBase();
