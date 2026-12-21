@@ -188,4 +188,23 @@ public class TestVirtualProps {
     assertThat(sql).hasSize(1);
     assertThat(sql.get(0)).contains("select t0.kind, t0.id, t0.data, t0.num, t0.ext, t0.ext_a, t0.nums from virtual_base_inherit t0 where t0.kind = 'A' and t0.ext_a = ?");
   }
+
+  @Test
+  void testMutableJsonInExtension() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("mutable");
+    Extension6.get(base).getNums().add(1);
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    Extension6.get(found).getNums().add(2);
+    db.save(found);
+
+    VirtualBaseA reloaded = db.find(VirtualBaseA.class, base.getId());
+    assertThat(Extension6.get(reloaded).getNums())
+      .as("nums of Extension6 after in-place modification and save")
+      .containsExactlyInAnyOrder(1, 2);
+
+    db.delete(reloaded);
+  }
 }
