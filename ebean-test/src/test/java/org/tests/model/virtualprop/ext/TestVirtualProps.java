@@ -2,7 +2,10 @@ package org.tests.model.virtualprop.ext;
 
 import io.ebean.DB;
 import io.ebean.Database;
+import io.ebean.ValuePair;
+import io.ebean.bean.BeanDiffVisitor;
 import io.ebean.bean.EntityBean;
+import io.ebean.bean.EntityBeanIntercept;
 import io.ebean.plugin.BeanType;
 import io.ebean.test.LoggedSql;
 import io.ebeaninternal.server.deploy.BeanProperty;
@@ -12,9 +15,13 @@ import org.tests.model.virtualprop.VirtualBase;
 import org.tests.model.virtualprop.VirtualBaseA;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 
 /**
@@ -206,5 +213,55 @@ public class TestVirtualProps {
       .containsExactlyInAnyOrder(1, 2);
 
     db.delete(reloaded);
+  }
+
+  @Test
+  void testDirtyValuesInExtension() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("dirtyValues");
+    Extension1.get(base).setExt("before");
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    Extension1.get(found).setExt("after");
+
+    Map<String, ValuePair> dirtyValues = DB.beanState(found).dirtyValues();
+    assertThat(dirtyValues).containsOnlyKeys("ext");
+    assertThat(dirtyValues.get("ext"))
+      .extracting(ValuePair::getNewValue, ValuePair::getOldValue)
+      .containsExactly("after", "before");
+
+    db.delete(found);
+  }
+
+  @Test
+  void testDirtyValuesVisitorInExtension() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("dirtyVisitor");
+    Extension1.get(base).setExt("before");
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    Extension1.get(found).setExt("after");
+
+    EntityBeanIntercept ebi = ((EntityBean) found)._ebean_getIntercept();
+    Map<Integer, List<Object>> visited = new LinkedHashMap<>();
+    ebi.addDirtyPropertyValues(new BeanDiffVisitor() {
+      @Override
+      public void visit(int position, Object newVal, Object oldVal) {
+        visited.put(position, Arrays.asList(newVal, oldVal));
+      }
+
+      @Override
+      public void visitPush(int position) {
+      }
+
+      @Override
+      public void visitPop() {
+      }
+    });
+    assertThat(visited).containsOnly(entry(ebi.findProperty("ext"), Arrays.asList("after", "before")));
+
+    db.delete(found);
   }
 }

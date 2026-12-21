@@ -563,7 +563,7 @@ public final class InterceptReadWrite extends InterceptBase {
       if (isChangedProp(i)) {
         // the property has been changed on this bean
         final String propName = (prefix == null ? property(i) : prefix + property(i));
-        final Object newVal = owner._ebean_getField(i);
+        final Object newVal = value(i);
         final Object oldVal = origValue(i);
         if (notEqual(oldVal, newVal)) {
           dirtyValues.put(propName, new ValuePair(newVal, oldVal));
@@ -582,7 +582,7 @@ public final class InterceptReadWrite extends InterceptBase {
     for (int i = 0; i < len; i++) {
       if (isChangedProp(i)) {
         // the property has been changed on this bean
-        final Object newVal = owner._ebean_getField(i);
+        final Object newVal = value(i);
         final Object oldVal = origValue(i);
         if (notEqual(oldVal, newVal)) {
           visitor.visit(i, newVal, oldVal);
