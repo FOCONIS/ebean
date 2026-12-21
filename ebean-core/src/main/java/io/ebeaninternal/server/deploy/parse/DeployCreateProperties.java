@@ -47,7 +47,7 @@ public final class DeployCreateProperties {
     Map<TypeVariable<?>, Type> typeMap = TypeReflectHelper.typeVariableMap(desc.getBeanType());
     createProperties(desc, desc.getBeanType(), 0, typeMap);
     for (ExtensionAccessor info : ExtensionAccessors.read(desc.getBeanType())) {
-      Map<TypeVariable<?>, Type> extensionMap = TypeReflectHelper.typeVariableMap(desc.getBeanType());
+      Map<TypeVariable<?>, Type> extensionMap = TypeReflectHelper.typeVariableMap(info.getType());
       createProperties(desc, info.getType(), 0, extensionMap);
       for (DeployBeanProperty prop : desc.propertiesAll()) {
          if (prop.getOwningType() == info.getType()) {
