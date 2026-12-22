@@ -1181,7 +1181,7 @@ public interface Database {
    * Merges two beans (without saving them). All modified properties from <code>bean</code> are copied to <code>existing</code>.
    * Returns <code>existing</code> bean. If <code>null</code> is passed, a new instance of bean is retuned.
    */
-  <T> T mergeBeans(T bean, @Nullable T existing, @Nullable BeanMergeOptions options);
+  <T> T mergeBeans(T bean, T existing, BeanMergeOptions options);
 
   /**
    * Insert the bean.

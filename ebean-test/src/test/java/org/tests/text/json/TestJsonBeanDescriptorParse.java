@@ -117,6 +117,40 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
   }
 
   @Test
+  public void testJsonManyUpdateWithMergeBeans() {
+
+    Customer customer = DB.find(Customer.class, 234);
+    String json =
+      "{\"contacts\": [ "
+        + "  {\"id\": 789, \"lastName\": \"Praml\", \"notes\": ["
+        + "    {\"id\": 890,\"title\": \"Beer\",\"note\": \"Order 200l beer\",\"version\": 17},"
+        + "    {\"title\": \"Food\",\"note\": \"Order 20 steaks\"}"
+        + "  ]},"
+        + "  {\"id\": 790, \"firstName\": \"Anton\",  \"lastName\": null, \"notes\" : null } "
+        + "]}";
+
+    Customer jsonBean = DB.json().toBean(Customer.class, json);
+    DB.getDefault().mergeBeans(jsonBean, customer, null);
+    DB.save(customer);
+
+    customer = DB.find(Customer.class, 234);
+    assertThat(customer.getContacts()).hasSize(2);
+    customer.getContacts().sort(Comparator.comparing(Contact::getId));
+
+    Contact contact = customer.getContacts().get(0);
+    assertThat(contact.getFirstName()).isEqualTo("Alfred");
+    assertThat(contact.getLastName()).isEqualTo("Praml");
+    assertThat(contact.getNotes()).hasSize(2).extracting(ContactNote::getNote)
+      .containsExactlyInAnyOrder("Order 200l beer", "Order 20 steaks");
+
+    contact = customer.getContacts().get(1);
+    assertThat(contact.getFirstName()).isEqualTo("Anton");
+    assertThat(contact.getLastName()).isEqualTo(null);
+    assertThat(contact.getNotes()).hasSize(1);
+
+  }
+
+  @Test
   public void testJsonUpdate() {
     Customer customer = DB.find(Customer.class, 234);
     DB.json().toBean(customer, "{}");

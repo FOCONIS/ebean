@@ -239,6 +239,48 @@ public class BeanPropertyAssocMany<T> extends BeanPropertyAssoc<T> implements ST
     }
   }
 
+  @Override
+  void mergeBeans(EntityBean bean, EntityBean existing, BeanMergeHelp mergeHelp) {
+    mergeHelp.pushPath(name);
+    Object fromCollection = beanCollection(bean);
+    Object existingCollection = getValue(existing);
+    if (fromCollection instanceof BeanCollection) {
+      BeanCollection fromBC = (BeanCollection) fromCollection;
+
+      if (fromBC.isPopulated()) {
+        BeanCollection toBC;
+        if (existingCollection instanceof BeanCollection) {
+          toBC = (BeanCollection) existingCollection;
+          if (mergeHelp.addExistingToPersistenceContext()) {
+            for (Object detailBean : toBC.actualEntries(true)) {
+              mergeHelp.contextPutExisting(targetDescriptor, (EntityBean) detailBean);
+            }
+          }
+          if (mergeHelp.clearCollections()) {
+            toBC.clear();
+          }
+        } else {
+          toBC = createEmpty(existing);
+          toBC.setDisableLazyLoad(true);
+          setValueIntercept(existing, toBC);
+        }
+
+        for (Object detailBean : fromBC.actualDetails()) {
+          if (detailBean instanceof EntityBean) {
+            EntityBean toBean = mergeHelp.mergeBeans(targetDescriptor, (EntityBean) detailBean, null);
+            if (childMasterProperty != null) {
+              childMasterProperty.setValue(toBean, existing);
+            }
+            toBC.addBean(toBean);
+          }
+        }
+      }
+    } else {
+      setValueIntercept(existing, fromCollection);
+    }
+    mergeHelp.popPath();
+  }
+
   /**
    * Add the bean to the appropriate collection on the parent bean.
    */

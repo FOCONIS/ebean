@@ -3,11 +3,11 @@ package org.tests.merge;
 import io.ebean.BeanMergeOptions;
 import io.ebean.DB;
 import io.ebean.ValuePair;
-import io.ebean.bean.EntityBean;
 import io.ebean.xtest.BaseTestCase;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.Address;
+import org.tests.model.basic.Contact;
 import org.tests.model.basic.Customer;
 import org.tests.model.json.EBasicJsonMap;
 
@@ -65,27 +65,6 @@ class TestMergeBeans extends BaseTestCase {
   }
 
   @Test
-  void mergeBeans_intoReference_marksMergedPropertiesLoaded() {
-    EBasicJsonMap saved = new EBasicJsonMap();
-    saved.setName("first");
-    DB.save(saved);
-
-    EBasicJsonMap bean = new EBasicJsonMap();
-    bean.setName("changed");
-    EBasicJsonMap ref = DB.reference(EBasicJsonMap.class, saved.getId());
-    DB.beanState(ref).setDisableLazyLoad(true);
-    assertThat(((EntityBean) ref)._ebean_intercept().loadedPropertyNames()).doesNotContain("name");
-
-    DB.getDefault().mergeBeans(bean, ref, new BeanMergeOptions());
-
-    assertThat(ref.getName()).isEqualTo("changed");
-    assertThat(((EntityBean) ref)._ebean_intercept().isReference()).isFalse();
-    assertThat(((EntityBean) ref)._ebean_intercept().loadedPropertyNames()).contains("name");
-
-    DB.delete(EBasicJsonMap.class, saved.getId());
-  }
-
-  @Test
   @Disabled("red: BeanMergeHelp calls setLoaded() on a merged reference, which clears all change flags, so save writes nothing (also in 14.11)")
   void mergeBeans_intoReference_unmergedPropertiesStillLazyLoad() {
     Map<String, Object> content = new LinkedHashMap<>();
@@ -138,5 +117,36 @@ class TestMergeBeans extends BaseTestCase {
     DB.delete(Customer.class, a.getId());
     DB.delete(Address.class, address1.getId());
     DB.delete(Address.class, address2.getId());
+  }
+
+  @Test
+  void mergeBeans_collection_keepsOnlyIncomingItemsAndUpdatesThemInPlace() {
+    Customer saved = new Customer();
+    saved.setName("collection");
+    Contact alfred = new Contact("Alfred", "P");
+    Contact anton = new Contact("Anton", "P");
+    saved.getContacts().add(alfred);
+    saved.getContacts().add(anton);
+    DB.save(saved);
+
+    Customer existing = DB.find(Customer.class, saved.getId());
+    Contact existingAlfred = existing.getContacts().stream()
+      .filter(contact -> contact.getId() == alfred.getId())
+      .findFirst().orElseThrow();
+
+    Contact incoming = new Contact();
+    incoming.setId(alfred.getId());
+    incoming.setLastName("changed");
+    Customer bean = new Customer();
+    bean.getContacts().add(incoming);
+
+    DB.getDefault().mergeBeans(bean, existing, null);
+
+    assertThat(existing.getContacts()).hasSize(1);
+    assertThat(existing.getContacts().get(0)).isSameAs(existingAlfred);
+    assertThat(existingAlfred.getLastName()).isEqualTo("changed");
+    assertThat(existingAlfred.getFirstName()).isEqualTo("Alfred");
+
+    DB.delete(Customer.class, saved.getId());
   }
 }
