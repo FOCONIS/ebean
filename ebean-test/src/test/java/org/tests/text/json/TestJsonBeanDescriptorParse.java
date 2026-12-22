@@ -4,6 +4,9 @@ import io.avaje.json.JsonReader;
 import io.avaje.json.stream.JsonStream;
 import io.ebean.BeanState;
 import io.ebean.DB;
+import io.ebean.ValuePair;
+import io.ebean.test.LoggedSql;
+import io.ebean.text.json.JsonReadOptions;
 import io.ebean.xtest.BaseTestCase;
 import io.ebeaninternal.api.SpiEbeanServer;
 import io.ebeaninternal.api.json.SpiJsonReader;
@@ -19,6 +22,7 @@ import org.tests.model.basic.*;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -214,6 +218,33 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
 
     DB.delete(Customer.class, 234);
     DB.delete(Address.class, otherAddress.getId());
+  }
+
+  @Test
+  public void testJsonUpdateManyToOne() throws IOException {
+    Customer customer = DB.find(Customer.class, 234);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("foo");
+    Integer fooAddressId = customer.getBillingAddress().getId();
+
+    Address address = new Address();
+    address.setLine1("bar");
+    DB.save(address);
+    customer.setBillingAddress(address);
+    DB.save(customer);
+
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+    JsonReadOptions opts = new JsonReadOptions();
+
+    LoggedSql.start();
+    Customer jsonBean = DB.json().toBean(Customer.class, "{\"billingAddress\":{\"id\": " + fooAddressId + ", \"line1\" : \"bar\"}}", opts);
+    DB.getDefault().mergeBeans(jsonBean, customer, null);
+    assertThat(LoggedSql.stop()).isEmpty();
+
+    Map<String, ValuePair> dirty = DB.beanState(customer.getBillingAddress()).dirtyValues();
+    assertThat(dirty).containsKeys("line1").hasSize(1);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+    assertThat(dirty.get("line1").getOldValue()).isEqualTo("foo");
+
   }
 
   private SpiJsonReader createRead(SpiEbeanServer server, BeanDescriptor<Customer> descriptor) {

@@ -35,6 +35,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
+import static io.ebeaninternal.server.persist.DmlUtil.isNullOrZero;
 
 /**
  * Property mapped to a joined bean.
@@ -972,6 +975,26 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
   public boolean isReference(Object detailBean) {
     EntityBean eb = (EntityBean) detailBean;
     return targetDescriptor.isReference(eb._ebean_getIntercept());
+  }
+
+  @Override
+  void mergeBeans(EntityBean bean, EntityBean existing, BeanMergeHelp mergeHelp) {
+    mergeHelp.pushPath(name);
+
+    EntityBean beanValue = valueAsEntityBean(bean);
+    EntityBean existingValue = valueAsEntityBean(existing);
+
+    if (beanValue != null && existingValue != null) {
+      Object beanId = targetDescriptor.id(beanValue);
+      Object existingId = targetDescriptor.id(existingValue);
+      if (!isNullOrZero(beanId) && !isNullOrZero(existingId) && !Objects.equals(beanId, existingId)) {
+        existingValue = null;
+      }
+    }
+
+    setValueIntercept(existing, mergeHelp.mergeBeans(targetDescriptor, beanValue, existingValue));
+
+    mergeHelp.popPath();
   }
 
   /**

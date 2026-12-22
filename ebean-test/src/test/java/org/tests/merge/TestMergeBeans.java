@@ -7,6 +7,8 @@ import io.ebean.bean.EntityBean;
 import io.ebean.xtest.BaseTestCase;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.tests.model.basic.Address;
+import org.tests.model.basic.Customer;
 import org.tests.model.json.EBasicJsonMap;
 
 import java.util.LinkedHashMap;
@@ -104,5 +106,37 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(DB.beanState(ref).changedProps()).containsOnly("name");
 
     DB.delete(EBasicJsonMap.class, saved.getId());
+  }
+
+  @Test
+  void mergeBeans_manyToOneWithOtherId_replacesAssociationAndKeepsOldBean() {
+    Address address1 = new Address();
+    address1.setLine1("address1");
+    DB.save(address1);
+    Address address2 = new Address();
+    address2.setLine1("address2");
+    DB.save(address2);
+
+    Customer a = new Customer();
+    a.setName("A");
+    a.setBillingAddress(address1);
+    a.setShippingAddress(address1);
+    DB.save(a);
+
+    Customer b = new Customer();
+    b.setName("B");
+    b.setBillingAddress(address2);
+    b.setShippingAddress(address2);
+
+    DB.getDefault().mergeBeans(b, a, new BeanMergeOptions());
+
+    assertThat(a.getBillingAddress()).isEqualTo(address2);
+    assertThat(a.getShippingAddress()).isSameAs(a.getBillingAddress());
+    assertThat(address1.getId()).isNotEqualTo(address2.getId());
+    assertThat(address1.getLine1()).isEqualTo("address1");
+
+    DB.delete(Customer.class, a.getId());
+    DB.delete(Address.class, address1.getId());
+    DB.delete(Address.class, address2.getId());
   }
 }
