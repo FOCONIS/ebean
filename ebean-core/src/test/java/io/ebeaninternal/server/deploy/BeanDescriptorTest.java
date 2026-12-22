@@ -142,6 +142,20 @@ public class BeanDescriptorTest extends BaseTest {
   }
 
   @Test
+  public void mergeBeans_when_empty() {
+
+    Customer from = new Customer();
+    from.setId(42);
+    from.setName("rob");
+
+    Customer to = new Customer();
+    customerDesc.mergeBeans((EntityBean) from, (EntityBean) to, null);
+
+    assertThat(to.getId()).isEqualTo(42);
+    assertThat(to.getName()).isEqualTo("rob");
+  }
+
+  @Test
   public void isIdTypeExternal_when_externalId() {
 
     BeanDescriptor<Country> countryDesc = spiEbeanServer().descriptor(Country.class);
