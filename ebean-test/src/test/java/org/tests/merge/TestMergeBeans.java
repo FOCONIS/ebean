@@ -1,8 +1,11 @@
 package org.tests.merge;
 
+import io.ebean.BeanMergeOptions;
 import io.ebean.DB;
 import io.ebean.ValuePair;
+import io.ebean.bean.EntityBean;
 import io.ebean.xtest.BaseTestCase;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.json.EBasicJsonMap;
 
@@ -57,5 +60,49 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(DB.beanState(existing).dirtyValues()).containsOnlyKeys("content");
 
     DB.delete(existing);
+  }
+
+  @Test
+  void mergeBeans_intoReference_marksMergedPropertiesLoaded() {
+    EBasicJsonMap saved = new EBasicJsonMap();
+    saved.setName("first");
+    DB.save(saved);
+
+    EBasicJsonMap bean = new EBasicJsonMap();
+    bean.setName("changed");
+    EBasicJsonMap ref = DB.reference(EBasicJsonMap.class, saved.getId());
+    DB.beanState(ref).setDisableLazyLoad(true);
+    assertThat(((EntityBean) ref)._ebean_intercept().loadedPropertyNames()).doesNotContain("name");
+
+    DB.getDefault().mergeBeans(bean, ref, new BeanMergeOptions());
+
+    assertThat(ref.getName()).isEqualTo("changed");
+    assertThat(((EntityBean) ref)._ebean_intercept().isReference()).isFalse();
+    assertThat(((EntityBean) ref)._ebean_intercept().loadedPropertyNames()).contains("name");
+
+    DB.delete(EBasicJsonMap.class, saved.getId());
+  }
+
+  @Test
+  @Disabled("red: BeanMergeHelp calls setLoaded() on a merged reference, which clears all change flags, so save writes nothing (also in 14.11)")
+  void mergeBeans_intoReference_unmergedPropertiesStillLazyLoad() {
+    Map<String, Object> content = new LinkedHashMap<>();
+    content.put("a", 1L);
+    EBasicJsonMap saved = new EBasicJsonMap();
+    saved.setName("first");
+    saved.setContent(content);
+    DB.save(saved);
+
+    EBasicJsonMap bean = new EBasicJsonMap();
+    bean.setName("changed");
+    EBasicJsonMap ref = DB.reference(EBasicJsonMap.class, saved.getId());
+
+    DB.getDefault().mergeBeans(bean, ref, null);
+
+    assertThat(ref.getContent()).containsOnlyKeys("a");
+    assertThat(ref.getName()).isEqualTo("changed");
+    assertThat(DB.beanState(ref).changedProps()).containsOnly("name");
+
+    DB.delete(EBasicJsonMap.class, saved.getId());
   }
 }
