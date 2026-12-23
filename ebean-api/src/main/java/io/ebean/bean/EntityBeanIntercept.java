@@ -545,4 +545,24 @@ public interface EntityBeanIntercept extends Serializable {
    * Return true if this entity bean should be frozen. Used to handle recursive freezing.
    */
   boolean freeze();
+
+  /**
+   * Returns the value of the property. Can also return virtual properties.
+   */
+  Object value(int propertyIndex);
+
+  /**
+   * Returns the value of the property with intercept access. Can also return virtual properties.
+   */
+  Object valueIntercept(int propertyIndex);
+
+  /**
+   * Writes the value to the property. Can also write virtual properties.
+   */
+  void setValue(int propertyIndex, Object value);
+
+  /**
+   * Writes the value to the property with intercept access. Can also write virtual properties.
+   */
+  void setValueIntercept(int propertyIndex, Object value);
 }

@@ -15,6 +15,8 @@ import io.ebean.event.ShutdownManager;
 import io.ebean.event.readaudit.ReadAuditLogger;
 import io.ebean.event.readaudit.ReadAuditPrepare;
 import io.ebean.meta.*;
+import io.ebean.metric.Metric;
+import io.ebean.metric.MetricRegistry;
 import io.ebean.migration.auto.AutoMigrationRunner;
 import io.ebean.plugin.BeanType;
 import io.ebean.plugin.Plugin;
@@ -824,6 +826,12 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   }
 
   @Override
+  public <T> T mergeBeans(T bean, @Nullable T existing, @Nullable BeanMergeOptions options) {
+    BeanDescriptor<?> desc = desc(bean.getClass());
+    return (T) desc.mergeBeans(checkEntityBean(bean), (EntityBean) existing, options);
+  }
+
+  @Override
   public void lock(Object bean) {
     BeanDescriptor<?> desc = desc(bean.getClass());
     Object id = desc.id(bean);
@@ -898,6 +906,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   @Override
   public <T> DtoQuery<T> findDto(Class<T> dtoType, SpiQuery<?> ormQuery) {
     DtoBeanDescriptor<T> descriptor = dtoBeanManager.descriptor(dtoType);
+    ormQuery.setDtoType(dtoType);
     return new DefaultDtoQuery<>(this, descriptor, ormQuery);
   }
 
@@ -950,6 +959,18 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
     return desc.formulaBuilder().create(formulaContext, formula, path);
   }
 
+  <T> DtoQueryRequest<T> createDtoQueryRequest(Type type, SpiDtoQuery<T> query) {
+    SpiQuery<?> ormQuery = query.ormQuery();
+    if (ormQuery != null) {
+      ormQuery.setType(type);
+      ormQuery.setManualId();
+      SpiOrmQueryRequest<?> ormRequest = createQueryRequest(type, ormQuery);
+      return new DtoQueryRequest<>(this, dtoQueryEngine, query, ormRequest);
+    } else {
+      return new DtoQueryRequest<>(this, dtoQueryEngine, query, null);
+    }
+  }
+
   <T> SpiOrmQueryRequest<T> createQueryRequest(Type type, SpiQuery<T> query) {
     SpiOrmQueryRequest<T> request = buildQueryRequest(type, query);
     request.prepareQuery();
@@ -988,40 +1009,6 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   }
 
   /**
-   * Try to get the object out of the persistence context.
-   */
-  @Nullable
-  @SuppressWarnings("unchecked")
-  private <T> T findIdCheckPersistenceContextAndCache(SpiQuery<T> query, Object id) {
-    SpiTransaction t = query.transaction();
-    if (t == null) {
-      t = currentServerTransaction();
-    }
-    BeanDescriptor<T> desc = query.descriptor();
-    id = desc.convertId(id);
-    PersistenceContext pc = null;
-    if (t != null && useTransactionPersistenceContext(query)) {
-      // first look in the transaction scoped persistence context
-      pc = t.persistenceContext();
-      if (pc != null) {
-        WithOption o = desc.contextGetWithOption(pc, id);
-        if (o != null) {
-          if (o.isDeleted()) {
-            // Bean was previously deleted in the same transaction / persistence context
-            return null;
-          }
-          return (T) o.getBean();
-        }
-      }
-    }
-    if (!query.isBeanCacheGet() || (t != null && t.isSkipCache())) {
-      return null;
-    }
-    // Hit the L2 bean cache
-    return desc.cacheBeanGet(id, query.isUnmodifiable(), pc);
-  }
-
-  /**
    * Return true if transactions PersistenceContext should be used.
    */
   private <T> boolean useTransactionPersistenceContext(SpiQuery<T> query) {
@@ -1041,15 +1028,59 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   @SuppressWarnings("unchecked")
   private <T> T findId(SpiQuery<T> query) {
     query.setType(Type.BEAN);
+    SpiOrmQueryRequest<T> request = null;
     if (SpiQuery.Mode.NORMAL == query.mode() && !query.isForceHitDatabase()) {
       // See if we can skip doing the fetch completely by getting the bean from the
       // persistence context or the bean cache
-      T bean = findIdCheckPersistenceContextAndCache(query, query.getId());
-      if (bean != null) {
-        return bean;
+      SpiTransaction t = (SpiTransaction) query.transaction();
+      if (t == null) {
+        t = currentServerTransaction();
+      }
+      BeanDescriptor<T> desc = query.descriptor();
+      Object id = desc.convertId(query.getId());
+      PersistenceContext pc = query.persistenceContext();
+      if (t != null && useTransactionPersistenceContext(query)) {
+        // first look in the transaction scoped persistence context
+        pc = t.persistenceContext();
+        if (pc != null) {
+          WithOption o = desc.contextGetWithOption(pc, id);
+          if (o != null) {
+            // We have found a hit. This could be also one with o.deleted() == true
+            // if bean was previously deleted in the same transaction / persistence context
+            return (T) o.getBean();
+          }
+        }
+      }
+      if (t == null || !t.isSkipCache()) {
+        if (query.queryCacheMode() != CacheMode.OFF) {
+          request = buildQueryRequest(query);
+          if (request.isQueryCacheActive()) {
+            // Hit the  query cache
+            request.prepareQuery();
+            T bean = request.getFromQueryCache();
+            if (bean != null) {
+              return bean;
+            }
+          }
+        }
+        if (query.isBeanCacheGet()) {
+          // Hit the L2 bean cache
+          T bean = desc.cacheBeanGet(id, query.isUnmodifiable(), pc);
+          if (bean != null) {
+            if (request != null && request.isQueryCachePut()) {
+              // copy bean from the L2 cache to the faster query cache, if caching is enabled
+              request.prepareQuery();
+              request.putToQueryCache(bean);
+            }
+            return bean;
+          }
+        }
       }
     }
-    SpiOrmQueryRequest<T> request = buildQueryRequest(query);
+
+    if (request == null) {
+      request = buildQueryRequest(query);
+    }
     request.prepareQuery();
     if (request.isUseDocStore()) {
       return docStore().find(request);
@@ -1095,15 +1126,18 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   public <T> Set<T> findSet(SpiQuery<T> query) {
     SpiOrmQueryRequest request = buildQueryRequest(Type.SET, query);
     request.resetBeanCacheAutoMode(false);
+    if (request.isQueryCacheActive()) {
+      request.prepareQuery();
+      Object result = request.getFromQueryCache();
+      if (result != null) {
+        return (Set<T>) result;
+      }
+    }
     if (request.isGetAllFromBeanCache()) {
       // hit bean cache and got all results from cache
       return request.beanCacheHitsAsSet();
     }
     request.prepareQuery();
-    Object result = request.getFromQueryCache();
-    if (result != null) {
-      return (Set<T>) result;
-    }
     try {
       request.initTransIfRequired();
       return request.findSet();
@@ -1116,16 +1150,19 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   @SuppressWarnings({"unchecked", "rawtypes"})
   public <K, T> Map<K, T> findMap(SpiQuery<T> query) {
     SpiOrmQueryRequest request = buildQueryRequest(Type.MAP, query);
+    if (request.isQueryCacheActive()) {
+      request.prepareQuery();
+      Object result = request.getFromQueryCache();
+      if (result != null) {
+        return (Map<K, T>) result;
+      }
+    }
     request.resetBeanCacheAutoMode(false);
     if (request.isGetAllFromBeanCache()) {
       // hit bean cache and got all results from cache
       return request.beanCacheHitsAsMap();
     }
     request.prepareQuery();
-    Object result = request.getFromQueryCache();
-    if (result != null) {
-      return (Map<K, T>) result;
-    }
     try {
       request.initTransIfRequired();
       return request.findMap();
@@ -1424,15 +1461,18 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   private <T> List<T> findList(SpiQuery<T> query, boolean findOne) {
     SpiOrmQueryRequest<T> request = buildQueryRequest(Type.LIST, query);
     request.resetBeanCacheAutoMode(findOne);
+    if (request.isQueryCacheActive()) {
+      request.prepareQuery();
+      Object result = request.getFromQueryCache();
+      if (result != null) {
+        return (List<T>) result;
+      }
+    }
     if (request.isGetAllFromBeanCache()) {
       // hit bean cache and got all results from cache
       return request.beanCacheHits();
     }
     request.prepareQuery();
-    Object result = request.getFromQueryCache();
-    if (result != null) {
-      return (List<T>) result;
-    }
     if (request.isUseDocStore()) {
       return docStore().findList(request);
     }
@@ -1528,7 +1568,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   @Override
   public <T> void findDtoEach(SpiDtoQuery<T> query, Consumer<T> consumer) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
+    DtoQueryRequest<T> request = createDtoQueryRequest(Type.ITERATE, query);
     try {
       request.initTransIfRequired();
       request.findEach(consumer);
@@ -1539,7 +1579,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   @Override
   public <T> void findDtoEach(SpiDtoQuery<T> query, int batch, Consumer<List<T>> consumer) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
+    DtoQueryRequest<T> request = createDtoQueryRequest(Type.ITERATE, query);
     try {
       request.initTransIfRequired();
       request.findEach(batch, consumer);
@@ -1550,7 +1590,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   @Override
   public <T> void findDtoEachWhile(SpiDtoQuery<T> query, Predicate<T> consumer) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
+    DtoQueryRequest<T> request = createDtoQueryRequest(Type.ITERATE, query);
     try {
       request.initTransIfRequired();
       request.findEachWhile(consumer);
@@ -1561,7 +1601,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   @Override
   public <T> QueryIterator<T> findDtoIterate(SpiDtoQuery<T> query) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
+    DtoQueryRequest<T> request = createDtoQueryRequest(Type.ITERATE, query);
     try {
       request.initTransIfRequired();
       return request.findIterate();
@@ -1578,7 +1618,11 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   @Override
   public <T> List<T> findDtoList(SpiDtoQuery<T> query) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
+    DtoQueryRequest<T> request = createDtoQueryRequest(Type.LIST, query);
+    List<T> ret = request.getFromQueryCache();
+    if (ret != null) {
+      return ret;
+    }
     try {
       request.initTransIfRequired();
       return request.findList();
@@ -1590,13 +1634,7 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
   @Nullable
   @Override
   public <T> T findDtoOne(SpiDtoQuery<T> query) {
-    DtoQueryRequest<T> request = new DtoQueryRequest<>(this, dtoQueryEngine, query);
-    try {
-      request.initTransIfRequired();
-      return extractUnique(request.findList());
-    } finally {
-      request.endTransIfRequired();
-    }
+    return extractUnique(findDtoList(query));
   }
 
   /**
@@ -2301,6 +2339,9 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
       persister.visitMetrics(visitor);
     }
     extraMetrics.visitMetrics(visitor);
+    for (Metric metric : MetricRegistry.registered()) {
+      metric.visit(visitor);
+    }
     visitor.visitEnd();
   }
 
@@ -2321,5 +2362,10 @@ public final class DefaultServer implements SpiServer, SpiEbeanServer {
 
   List<MetaQueryPlan> queryPlanCollectNow(QueryPlanRequest request) {
     return queryPlanManager.collect(request);
+  }
+
+  @Override
+  public void runDdl() {
+    ddlGenerator.runDdl();
   }
 }

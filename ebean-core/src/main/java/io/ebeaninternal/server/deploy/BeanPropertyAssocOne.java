@@ -19,6 +19,7 @@ import io.ebeaninternal.server.cache.CacheChangeSet;
 import io.ebeaninternal.server.cache.CachedBeanData;
 import io.ebeaninternal.server.cache.CachedBeanId;
 import io.ebeaninternal.server.core.DefaultSqlUpdate;
+import io.ebeaninternal.server.deploy.id.IdBinderEmbedded;
 import io.ebeaninternal.server.deploy.id.ImportedId;
 import io.ebeaninternal.server.deploy.meta.DeployBeanPropertyAssocOne;
 import io.ebeaninternal.server.el.ElPropertyChainBuilder;
@@ -26,14 +27,17 @@ import io.ebeaninternal.server.el.ElPropertyValue;
 import io.ebeaninternal.server.query.STreePropertyAssocOne;
 import io.ebeaninternal.server.query.SqlBeanLoad;
 import io.ebeaninternal.server.query.SqlJoinType;
-
 import jakarta.persistence.PersistenceException;
+
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
+import static io.ebeaninternal.server.persist.DmlUtil.isNullOrZero;
 
 /**
  * Property mapped to a joined bean.
@@ -49,6 +53,7 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
 
   private AssocOneHelp localHelp;
   final BeanProperty[] embeddedProps;
+  private IdBinderEmbedded embeddedIdBinder;
   private final HashMap<String, BeanProperty> embeddedPropsMap;
   ImportedId importedId;
   private String deleteByParentIdSql;
@@ -117,6 +122,8 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
       for (BeanProperty embeddedProp : embeddedProps) {
         embeddedProp.initialise(initContext);
       }
+      embeddedIdBinder = new IdBinderEmbedded(false, this);
+      embeddedIdBinder.initialise();
       initContext.setEmbeddedPrefix(null);
     }
   }
@@ -131,7 +138,7 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
         importedId = createImportedId(this, targetDescriptor, tableJoin);
         if (importedId == null) {
           throw new PersistenceException("Cannot find imported id for " + fullName() + " from " + targetDescriptor
-          + ". If using native-image, possibly missing reflect-config for the Id property.");
+            + ". If using native-image, possibly missing reflect-config for the Id property.");
         }
       } else {
         exportedProperties = createExported();
@@ -452,6 +459,11 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
   }
 
   @Override
+  public boolean isPrimaryKeyExport() {
+    return primaryKeyExport;
+  }
+
+  @Override
   public void diff(String prefix, Map<String, ValuePair> map, EntityBean newBean, EntityBean oldBean) {
     Object newEmb = (newBean == null) ? null : getValue(newBean);
     Object oldEmb = (oldBean == null) ? null : getValue(oldBean);
@@ -523,7 +535,18 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
 
   @Override
   public String format(Object value) {
+    if (embedded) {
+      return embeddedIdBinder.cacheKey(value);
+    }
     return targetDescriptor.idBinder().cacheKey(value);
+  }
+
+  @Override
+  public Object parse(String value) {
+    if (embedded) {
+      return embeddedIdBinder.convertId(value);
+    }
+    return super.parse(value);
   }
 
   @Override
@@ -690,6 +713,13 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
     return findMatch(embeddedProp, prop, prop.dbColumn(), tableJoin);
   }
 
+  /**
+   * If column is a primaryKeyExport colum, we can directly use our own ID and do not need to add a join if the relation is not optional
+   */
+  boolean requiresJoin() {
+    return !primaryKeyExport || isNullable();
+  }
+
   @Override
   public boolean isFormula() {
     return super.isFormula() || formula2Select != null;
@@ -701,10 +731,10 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
       if (formula2Select != null) {
         // @Formula2 on @ManyToOne: use formula2 expression as FK selector
         ctx.appendFormula2Select(formula2Select);
-      } else if (primaryKeyExport) {
-        descriptor.idProperty().appendSelect(ctx, subQuery);
-      } else {
+      } else if (requiresJoin()) {
         localHelp.appendSelect(ctx, subQuery);
+      } else {
+        descriptor.idProperty().appendSelect(ctx, subQuery);
       }
     }
   }
@@ -740,7 +770,7 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
 
   @Override
   public void appendFrom(DbSqlContext ctx, SqlJoinType joinType, String manyWhere) {
-    if (!isTransient && !primaryKeyExport) {
+    if (!isTransient && requiresJoin()) {
       if (formula2Select != null) {
         // @Formula2 on @ManyToOne: auto-joins for the formula are handled via formula2JoinIncludes;
         // no additional join SQL is emitted here (the FK value comes from the formula2 SELECT expression)
@@ -922,29 +952,37 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
     }
   }
 
-  @SuppressWarnings("unchecked")
   @Override
   public void jsonRead(SpiJsonReader readJson, EntityBean bean) throws IOException {
     if (jsonDeserialize && targetDescriptor != null) {
-      // CHECKME: may we skip reading the object from the json stream?
-      T target = readJson.update() ? (T) getValue(bean) : null;
-      T assocBean = targetDescriptor.jsonRead(readJson, name, target);
-      if (readJson.update()) {
-        setValueIntercept(bean, assocBean);
-      } else {
-        setValue(bean, assocBean);
-      }
+      T assocBean = targetDescriptor.jsonRead(readJson, name);
+      setValue(bean, assocBean);
     }
-  }
-
-  @Override
-  public Object jsonRead(SpiJsonReader readJson) throws IOException {
-    return targetDescriptor.jsonRead(readJson, name, null);
   }
 
   public boolean isReference(Object detailBean) {
     EntityBean eb = (EntityBean) detailBean;
     return targetDescriptor.isReference(eb._ebean_getIntercept());
+  }
+
+  @Override
+  void mergeBeans(EntityBean bean, EntityBean existing, BeanMergeHelp mergeHelp) {
+    mergeHelp.pushPath(name);
+
+    EntityBean beanValue = valueAsEntityBean(bean);
+    EntityBean existingValue = valueAsEntityBean(existing);
+
+    if (beanValue != null && existingValue != null) {
+      Object beanId = targetDescriptor.id(beanValue);
+      Object existingId = targetDescriptor.id(existingValue);
+      if (!isNullOrZero(beanId) && !isNullOrZero(existingId) && !Objects.equals(beanId, existingId)) {
+        existingValue = null;
+      }
+    }
+
+    setValueIntercept(existing, mergeHelp.mergeBeans(targetDescriptor, beanValue, existingValue));
+
+    mergeHelp.popPath();
   }
 
   /**

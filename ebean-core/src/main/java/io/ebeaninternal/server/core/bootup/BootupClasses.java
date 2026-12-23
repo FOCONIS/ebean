@@ -2,6 +2,7 @@ package io.ebeaninternal.server.core.bootup;
 
 import io.ebean.annotation.DocStore;
 import io.ebean.DatabaseBuilder;
+import io.ebean.bean.extend.EntityExtension;
 import io.ebean.config.IdGenerator;
 import io.ebean.config.ScalarTypeConverter;
 import io.ebean.core.type.ScalarType;
@@ -11,6 +12,7 @@ import io.ebean.event.changelog.ChangeLogPrepare;
 import io.ebean.event.changelog.ChangeLogRegister;
 import io.ebean.event.readaudit.ReadAuditLogger;
 import io.ebean.event.readaudit.ReadAuditPrepare;
+import io.ebean.plugin.CustomDeployParser;
 import io.ebean.plugin.Lookups;
 import io.ebean.util.AnnotationUtil;
 import io.ebeaninternal.api.CoreLog;
@@ -39,6 +41,7 @@ public class BootupClasses implements Predicate<Class<?>> {
 
   private final List<Class<?>> embeddableList = new ArrayList<>();
   private final List<Class<?>> entityList = new ArrayList<>();
+  private final List<Class<?>> entityExtensionList = new ArrayList<>();
   private final List<Class<? extends ScalarType<?>>> scalarTypeList = new ArrayList<>();
   private final List<Class<? extends ScalarTypeConverter<?, ?>>> scalarConverterList = new ArrayList<>();
   private final List<Class<? extends AttributeConverter<?, ?>>> attributeConverterList = new ArrayList<>();
@@ -55,6 +58,7 @@ public class BootupClasses implements Predicate<Class<?>> {
   private final List<Class<? extends BeanPersistListener>> beanPersistListenerCandidates = new ArrayList<>();
   private final List<Class<? extends BeanQueryAdapter>> beanQueryAdapterCandidates = new ArrayList<>();
   private final List<Class<? extends ServerConfigStartup>> serverConfigStartupCandidates = new ArrayList<>();
+  private final List<Class<? extends CustomDeployParser>> customDeployParserCandidates = new ArrayList<>();
 
   private final List<IdGenerator> idGeneratorInstances = new ArrayList<>();
   private final List<BeanPersistController> beanPersistControllerInstances = new ArrayList<>();
@@ -64,6 +68,7 @@ public class BootupClasses implements Predicate<Class<?>> {
   private final List<BeanPersistListener> beanPersistListenerInstances = new ArrayList<>();
   private final List<BeanQueryAdapter> beanQueryAdapterInstances = new ArrayList<>();
   private final List<ServerConfigStartup> serverConfigStartupInstances = new ArrayList<>();
+  private final List<CustomDeployParser> customDeployParserInstances = new ArrayList<>();
 
   // single objects
   private Class<? extends ChangeLogPrepare> changeLogPrepareClass;
@@ -171,6 +176,10 @@ public class BootupClasses implements Predicate<Class<?>> {
 
   public void addServerConfigStartup(List<ServerConfigStartup> startupInstances) {
     add(startupInstances, serverConfigStartupInstances, serverConfigStartupCandidates);
+  }
+
+  public void addCustomDeployParser(List<CustomDeployParser> customDeployParser) {
+    add(customDeployParser, customDeployParserInstances, customDeployParserCandidates);
   }
 
   public void addChangeLogInstances(DatabaseBuilder.Settings config) {
@@ -289,6 +298,10 @@ public class BootupClasses implements Predicate<Class<?>> {
     return createAdd(beanQueryAdapterInstances, beanQueryAdapterCandidates);
   }
 
+  public List<CustomDeployParser> getCustomDeployParsers() {
+    return createAdd(customDeployParserInstances, customDeployParserCandidates);
+  }
+
   /**
    * Return the list of Embeddable classes.
    */
@@ -301,6 +314,13 @@ public class BootupClasses implements Predicate<Class<?>> {
    */
   public List<Class<?>> getEntities() {
     return entityList;
+  }
+
+  /**
+   * Return the list of entity extension classes.
+   */
+  public List<Class<?>> getEntityExtensionList() {
+    return entityExtensionList;
   }
 
   /**
@@ -330,6 +350,8 @@ public class BootupClasses implements Predicate<Class<?>> {
       embeddableList.add(cls);
     } else if (isEntity(cls)) {
       entityList.add(cls);
+    } else if (isEntityExtension(cls)) {
+      entityExtensionList.add(cls);
     } else {
       return isInterestingInterface(cls);
     }
@@ -409,6 +431,11 @@ public class BootupClasses implements Predicate<Class<?>> {
       interesting = true;
     }
 
+    if (CustomDeployParser.class.isAssignableFrom(cls)) {
+      customDeployParserCandidates.add((Class<? extends CustomDeployParser>) cls);
+      interesting = true;
+    }
+
     // single instances, last assigned wins
     if (ChangeLogListener.class.isAssignableFrom(cls)) {
       changeLogListenerClass = (Class<? extends ChangeLogListener>) cls;
@@ -439,6 +466,10 @@ public class BootupClasses implements Predicate<Class<?>> {
 
   private boolean isEntity(Class<?> cls) {
     return has(cls, Entity.class) || has(cls, Table.class) || has(cls, DocStore.class);
+  }
+
+  private boolean isEntityExtension(Class<?> cls) {
+    return has(cls, EntityExtension.class);
   }
 
   private boolean isEmbeddable(Class<?> cls) {

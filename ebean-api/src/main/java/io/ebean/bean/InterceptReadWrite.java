@@ -96,7 +96,7 @@ public final class InterceptReadWrite extends InterceptBase {
    */
   public InterceptReadWrite(Object ownerBean) {
     super(ownerBean);
-    this.flags = new byte[owner._ebean_getPropertyNames().length];
+    this.flags = new byte[super.propertyLength()];
   }
 
   /**
@@ -210,7 +210,7 @@ public final class InterceptReadWrite extends InterceptBase {
     }
     if (mutableInfo != null) {
       for (int i = 0; i < mutableInfo.length; i++) {
-        if (mutableInfo[i] != null && !mutableInfo[i].isEqualToObject(owner._ebean_getField(i))) {
+        if (mutableInfo[i] != null && !mutableInfo[i].isEqualToObject(value(i))) {
           dirty = true;
           break;
         }
@@ -563,7 +563,7 @@ public final class InterceptReadWrite extends InterceptBase {
       if (isChangedProp(i)) {
         // the property has been changed on this bean
         final String propName = (prefix == null ? property(i) : prefix + property(i));
-        final Object newVal = owner._ebean_getField(i);
+        final Object newVal = value(i);
         final Object oldVal = origValue(i);
         if (notEqual(oldVal, newVal)) {
           dirtyValues.put(propName, new ValuePair(newVal, oldVal));
@@ -582,7 +582,7 @@ public final class InterceptReadWrite extends InterceptBase {
     for (int i = 0; i < len; i++) {
       if (isChangedProp(i)) {
         // the property has been changed on this bean
-        final Object newVal = owner._ebean_getField(i);
+        final Object newVal = value(i);
         final Object oldVal = origValue(i);
         if (notEqual(oldVal, newVal)) {
           visitor.visit(i, newVal, oldVal);
@@ -680,7 +680,11 @@ public final class InterceptReadWrite extends InterceptBase {
     }
     if (lazyLoadProperty == -1) {
       lazyLoadProperty = loadProperty;
-      loader.loadBean(this);
+      try {
+        loader.loadBean(this);
+      } finally {
+        lazyLoadProperty = -1;
+      }
       if (lazyLoadFailure) {
         // failed when lazy loading this bean
         throw new EntityNotFoundException("Lazy loading failed on type:" + owner.getClass().getName() + " id:" + ownerId + " - Bean has been deleted. BeanLoader: " + beanLoader);
@@ -972,7 +976,7 @@ public final class InterceptReadWrite extends InterceptBase {
   public boolean isChangedProp(int i) {
     if ((flags[i] & FLAG_CHANGED_PROP) != 0) {
       return true;
-    } else if (mutableInfo == null || mutableInfo[i] == null || mutableInfo[i].isEqualToObject(owner._ebean_getField(i))) {
+    } else if (mutableInfo == null || mutableInfo[i] == null || mutableInfo[i].isEqualToObject(value(i))) {
       return false;
     } else {
       // mark for change

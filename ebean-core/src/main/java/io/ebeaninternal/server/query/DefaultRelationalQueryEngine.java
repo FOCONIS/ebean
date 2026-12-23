@@ -11,7 +11,6 @@ import io.ebean.meta.QueryPlanInit;
 import io.ebean.metric.MetricFactory;
 import io.ebean.metric.TimedMetricMap;
 import io.ebeaninternal.api.SpiEbeanServer;
-import io.ebeaninternal.api.SpiQuery;
 import io.ebeaninternal.server.core.RelationalQueryEngine;
 import io.ebeaninternal.server.core.RelationalQueryRequest;
 import io.ebeaninternal.server.core.RowReader;
@@ -102,7 +101,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
     if (autoCommitFalseOnFindIterate) {
       request.setAutoCommitOnFindIterate();
     }
-    request.executeSql(binder, SpiQuery.Type.ITERATE);
+    request.executeSql(binder);
   }
 
   @Override
@@ -142,7 +141,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
   @Override
   public <T> T findOne(RelationalQueryRequest request, RowMapper<T> mapper) {
     try {
-      request.executeSql(binder, SpiQuery.Type.BEAN);
+      request.executeSql(binder);
       T value = request.mapOne(mapper);
       if (request.next()) {
         throw new NonUniqueResultException("Got more than 1 result for findOne");
@@ -166,7 +165,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
       if (defaultFetchSizeFindList > 0) {
         request.setDefaultFetchBuffer(defaultFetchSizeFindList);
       }
-      request.executeSql(binder, SpiQuery.Type.LIST);
+      request.executeSql(binder);
       List<T> rows = new ArrayList<>();
       while (request.next()) {
         rows.add(reader.read());
@@ -189,7 +188,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
       if (defaultFetchSizeFindList > 0) {
         request.setDefaultFetchBuffer(defaultFetchSizeFindList);
       }
-      request.executeSql(binder, SpiQuery.Type.ATTRIBUTE);
+      request.executeSql(binder);
       final DataReader dataReader = binder.createDataReader(false, request.resultSet());
       T value = null;
       if (dataReader.next()) {
@@ -218,7 +217,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
       if (defaultFetchSizeFindList > 0) {
         request.setDefaultFetchBuffer(defaultFetchSizeFindList);
       }
-      request.executeSql(binder, SpiQuery.Type.ATTRIBUTE);
+      request.executeSql(binder);
       final DataReader dataReader = binder.createDataReader(false, request.resultSet());
       List<T> rows = new ArrayList<>();
       while (dataReader.next()) {
@@ -243,7 +242,7 @@ public final class DefaultRelationalQueryEngine implements RelationalQueryEngine
       if (defaultFetchSizeFindEach > 0) {
         request.setDefaultFetchBuffer(defaultFetchSizeFindEach);
       }
-      request.executeSql(binder, SpiQuery.Type.ATTRIBUTE);
+      request.executeSql(binder);
       final DataReader dataReader = binder.createDataReader(false, request.resultSet());
       while (dataReader.next()) {
         consumer.accept(scalarType.read(dataReader));

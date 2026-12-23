@@ -5,9 +5,12 @@ import io.ebean.QueryIterator;
 import io.ebean.Transaction;
 import io.ebean.Database;
 import io.ebean.DatabaseBuilder;
+import io.ebean.bean.PersistenceContext;
 import io.ebean.xtest.BaseTestCase;
 import io.ebeaninternal.api.SpiPersistenceContext;
 import io.ebeaninternal.api.SpiTransaction;
+import io.ebeaninternal.server.deploy.BeanDescriptor;
+import io.ebeaninternal.server.transaction.DefaultPersistenceContext;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.ContactNote;
@@ -253,9 +256,9 @@ public class TestPersistenceContext extends BaseTestCase {
     config.setName("h2-batch");
     config.loadFromProperties();
     config.setDdlExtra(false);
-    config.settings().getDataSourceConfig().setUsername("sa");
-    config.settings().getDataSourceConfig().setPassword("sa");
-    config.settings().getDataSourceConfig().setUrl("jdbc:h2:file:./testsFile3;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=KEY,VALUE");
+    config.settings().getDataSourceConfig().username("sa");
+    config.settings().getDataSourceConfig().password("sa");
+    config.settings().getDataSourceConfig().url("jdbc:h2:file:./testsFile3;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=KEY,VALUE");
     config.addClass(TestModel2.class);
     config.addClass(TmId.class);
     config.build();
@@ -287,9 +290,9 @@ public class TestPersistenceContext extends BaseTestCase {
     config.setName("h2-batch");
     config.loadFromProperties();
     config.setDdlRun(false);
-    config.settings().getDataSourceConfig().setUsername("sa");
-    config.settings().getDataSourceConfig().setPassword("sa");
-    config.settings().getDataSourceConfig().setUrl("jdbc:h2:file:./testsFile3;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=KEY,VALUE");
+    config.settings().getDataSourceConfig().username("sa");
+    config.settings().getDataSourceConfig().password("sa");
+    config.settings().getDataSourceConfig().url("jdbc:h2:file:./testsFile3;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=KEY,VALUE");
     config.addClass(TestModel2.class);
     config.addClass(TmId.class);
     config.build();
@@ -318,5 +321,21 @@ public class TestPersistenceContext extends BaseTestCase {
     System.out.println("Doing FindList, will hold all entries in memory. Expect OOM with -Xmx100m.");
     List<TestModel2> lst = DB.find(TestModel2.class).select("*").findList();
     System.out.println("Read " + lst.size() + " entries");
+  }
+
+  @Test
+  void testFindReferenceBean() {
+
+    ResetBasicData.reset();
+
+    BeanDescriptor<Customer> desc = (BeanDescriptor<Customer>) DB.getDefault().pluginApi().beanType(Customer.class);
+
+    // Fill bean cache
+    DB.find(Customer.class).setId(1).findOne();
+
+    PersistenceContext pc = new DefaultPersistenceContext();
+    desc.createReference(1, pc);
+
+    assertThat(pc.get(Customer.class, 1)).isNotNull();
   }
 }

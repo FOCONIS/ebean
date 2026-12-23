@@ -15,6 +15,7 @@ import io.ebean.event.changelog.ChangeLogPrepare;
 import io.ebean.event.changelog.ChangeLogRegister;
 import io.ebean.event.readaudit.ReadAuditLogger;
 import io.ebean.event.readaudit.ReadAuditPrepare;
+import io.ebean.plugin.CustomDeployParser;
 import jakarta.persistence.EnumType;
 
 import javax.sql.DataSource;
@@ -1840,6 +1841,11 @@ public interface DatabaseBuilder {
   DatabaseBuilder addServerConfigStartup(ServerConfigStartup configStartupListener);
 
   /**
+   * Add a CustomDeployParser.
+   */
+  DatabaseConfig addCustomDeployParser(CustomDeployParser customDeployParser);
+
+  /**
    * Register all the BeanPersistListener instances.
    * <p>
    * Note alternatively you can use {@link #add(BeanPersistListener)} to add
@@ -2095,6 +2101,11 @@ public interface DatabaseBuilder {
    */
   @Deprecated
   DatabaseBuilder setQueryPlanEnable(boolean queryPlanEnable);
+
+  /**
+   * Set platform specific query plan options.
+   */
+  DatabaseBuilder queryPlanOptions(String queryPlanOptions);
 
   /**
    * Set the query plan collection threshold in microseconds.
@@ -3003,6 +3014,11 @@ public interface DatabaseBuilder {
     List<ServerConfigStartup> getServerConfigStartupListeners();
 
     /**
+     * Returns the registered CustomDeployParsers.
+     */
+    List<CustomDeployParser> getCustomDeployParsers();
+
+    /**
      * Return the default PersistenceContextScope to be used if one is not explicitly set on a query.
      * <p/>
      * The PersistenceContextScope can specified on each query via {@link io.ebean
@@ -3092,6 +3108,11 @@ public interface DatabaseBuilder {
      * Return true if query plan capture is enabled.
      */
     boolean isQueryPlanEnable();
+
+    /**
+     * Returns platform specific query plan options.
+     */
+    String getQueryPlanOptions();
 
     /**
      * Return the query plan collection threshold in microseconds.

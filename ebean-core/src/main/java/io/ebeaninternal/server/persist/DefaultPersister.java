@@ -869,15 +869,13 @@ public final class DefaultPersister implements Persister {
   private void notifyDeleteById(BeanDescriptor<?> descriptor, Object id, List<Object> idList, Transaction transaction) {
     BeanPersistController controller = descriptor.persistController();
     if (controller != null) {
-      DeleteIdRequest request = new DeleteIdRequest(server, transaction, descriptor.type(), id);
+      DeleteIdsRequest request;
       if (idList == null) {
-        controller.preDelete(request);
+        request = new DeleteIdsRequest(server, transaction, descriptor.type(), List.of(id));
       } else {
-        for (Object idValue : idList) {
-          request.setId(idValue);
-          controller.preDelete(request);
-        }
+        request = new DeleteIdsRequest(server, transaction, descriptor.type(), Collections.unmodifiableList(idList));
       }
+      controller.preDelete(request);
     }
   }
 
@@ -1007,7 +1005,7 @@ public final class DefaultPersister implements Persister {
 
   private SpiSqlUpdate deleteAllIntersection(EntityBean bean, BeanPropertyAssocMany<?> many, boolean publish) {
     IntersectionRow intRow = many.buildManyToManyDeleteChildren(bean, publish);
-    return intRow.createDeleteChildren(server);
+    return intRow.createDeleteChildren(server, many.extraWhere());
   }
 
   /**
@@ -1031,7 +1029,10 @@ public final class DefaultPersister implements Persister {
       for (BeanPropertyAssocOne<?> prop : expOnes) {
         // for soft delete check cascade type also supports soft delete
         if (deleteMode.isHard() || prop.isTargetSoftDelete()) {
-          if (request.isLoadedProperty(prop)) {
+          if (prop.isPrimaryKeyExport()) {
+            // we can delete by id, neither if property loaded or not
+            delete(prop.targetDescriptor(), prop.descriptor().id(parentBean), t, deleteMode);
+          } else if (request.isLoadedProperty(prop)) {
             Object detailBean = prop.getValue(parentBean);
             if (detailBean != null) {
               deleteRecurse((EntityBean) detailBean, t, deleteMode);
@@ -1102,7 +1103,7 @@ public final class DefaultPersister implements Persister {
           && (excludeDetailIds == null || excludeDetailIds.size() <= batch)) {
           // Just delete all the children with one statement
           IntersectionRow intRow = many.buildManyDeleteChildren(parentBean, excludeDetailIds);
-          SqlUpdate sqlDelete = intRow.createDelete(server, deleteMode);
+          SqlUpdate sqlDelete = intRow.createDelete(server, deleteMode, many.extraWhere());
           executeSqlUpdate(sqlDelete, t);
 
         } else {

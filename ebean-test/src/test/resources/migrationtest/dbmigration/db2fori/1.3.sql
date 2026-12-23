@@ -212,6 +212,13 @@ end if;
 end$$;
 delimiter $$
 begin
+if exists (select indname from syscat.indexes where indschema = current_schema and ucase(indname) = 'IX_MIGTEST_E_BASIC_INDEXTEST7') then
+  prepare stmt from 'drop index ix_migtest_e_basic_indextest7';
+  execute stmt;
+end if;
+end$$;
+delimiter $$
+begin
 if exists (select indname from syscat.indexes where indschema = current_schema and ucase(indname) = 'IX_TABLE_TEXTFIELD2') then
   prepare stmt from 'drop index ix_table_textfield2';
   execute stmt;
@@ -260,6 +267,7 @@ alter table migtest_e_basic alter column a_lob set inline length 500;
 -- ignored options for migtest_e_basic.a_lob: compact=true, logged=true;
 alter table migtest_e_basic alter column a_lob set default 'X';
 alter table migtest_e_basic alter column a_lob set not null;
+alter table migtest_e_basic alter column default_test drop not null;
 alter table migtest_e_basic alter column user_id set default 23;
 alter table migtest_e_basic alter column user_id set not null;
 alter table migtest_e_basic add column description_file blob(64M);
@@ -272,6 +280,7 @@ alter table migtest_e_history2 alter column test_string drop not null;
 alter table migtest_e_history2 add column obsolete_string1 varchar(255);
 alter table migtest_e_history2 add column obsolete_string2 varchar(255);
 call sysproc.admin_cmd('reorg table migtest_e_history2 ${reorgArgs}');
+alter table migtest_e_history2_history alter column test_string drop default;
 alter table migtest_e_history2_history alter column test_string drop not null;
 alter table migtest_e_history2_history add column obsolete_string1 varchar(255);
 alter table migtest_e_history2_history add column obsolete_string2 varchar(255);
@@ -285,7 +294,9 @@ alter table migtest_e_history6 alter column test_number1 drop not null;
 alter table migtest_e_history6 alter column test_number2 set default 7;
 alter table migtest_e_history6 alter column test_number2 set not null;
 call sysproc.admin_cmd('reorg table migtest_e_history6 ${reorgArgs}');
+alter table migtest_e_history6_history alter column test_number1 drop default;
 alter table migtest_e_history6_history alter column test_number1 drop not null;
+alter table migtest_e_history6_history alter column test_number2 set default 7;
 alter table migtest_e_history6_history alter column test_number2 set not null;
 call sysproc.admin_cmd('reorg table migtest_e_history6_history ${reorgArgs}');
 -- apply post alter
@@ -295,6 +306,7 @@ alter table migtest_e_basic add constraint ck_migtest_e_basic_status check ( sta
 alter table migtest_e_basic add constraint ck_migtest_e_basic_status2 check ( status2 in ('N','A','I'));
 create unique index uq_migtest_e_basic_indextest2 on migtest_e_basic(indextest2) exclude null keys;
 create unique index uq_migtest_e_basic_indextest6 on migtest_e_basic(indextest6) exclude null keys;
+alter table migtest_e_basic add constraint uq_migtest_e_basic_indextest7 unique  (indextest7);
 alter table migtest_e_enum add constraint ck_migtest_e_enum_test_status check ( test_status in ('N','A','I'));
 comment on column migtest_e_history.test_string is '';
 comment on table migtest_e_history is '';

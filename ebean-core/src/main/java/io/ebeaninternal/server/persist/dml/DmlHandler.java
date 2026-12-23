@@ -86,6 +86,9 @@ public abstract class DmlHandler implements PersistHandler, BindableRequest {
     final long startNanos = System.nanoTime();
     try {
       return execute();
+    } catch (SQLException e) {
+      persistRequest.onFailedUpdateUndoGeneratedProperties();
+      throw e;
     } finally {
       persistRequest.addTimingNoBatch(startNanos);
     }

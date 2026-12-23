@@ -22,6 +22,18 @@ abstract class InterceptBase implements EntityBeanIntercept {
     this.owner = null;
   }
 
+  protected ExtensionAccessor findAccessor(int index) {
+    return owner._ebean_getExtensionAccessors().findAccessor(index);
+  }
+
+  private int getOffset(ExtensionAccessor accessor) {
+    return owner._ebean_getExtensionAccessors().getOffset(accessor);
+  }
+
+  protected EntityBean getExtensionBean(ExtensionAccessor accessor) {
+    return owner._ebean_getExtension(accessor);
+  }
+
   @Override
   public final EntityBean owner() {
     return owner;
@@ -42,15 +54,31 @@ abstract class InterceptBase implements EntityBeanIntercept {
     if (propertyIndex == -1) {
       return null;
     }
-    return owner._ebean_getPropertyName(propertyIndex);
+    ExtensionAccessor accessor = findAccessor(propertyIndex);
+    if (accessor == null) {
+      return owner._ebean_getPropertyName(propertyIndex);
+    } else {
+      int offset = getOffset(accessor);
+      return getExtensionBean(accessor)._ebean_getPropertyName(propertyIndex - offset);
+    }
   }
 
   @Override
   public final int findProperty(String propertyName) {
-    final String[] names = owner._ebean_getPropertyNames();
-    for (int i = 0; i < names.length; i++) {
+    String[] names = owner._ebean_getPropertyNames();
+    int i;
+    for (i = 0; i < names.length; i++) {
       if (names[i].equals(propertyName)) {
         return i;
+      }
+    }
+    for (ExtensionAccessor acc : owner._ebean_getExtensionAccessors()) {
+      names = acc.getProperties();
+      for (int j = 0; j < names.length; j++) {
+        if (names[j].equals(propertyName)) {
+          return i;
+        }
+        i++;
       }
     }
     return -1;
@@ -66,5 +94,59 @@ abstract class InterceptBase implements EntityBeanIntercept {
       }
     }
     return sb;
+  }
+
+  /**
+   * Number of properties including all extension properties.
+   * Subclasses use super.propertyLength() to size their state arrays.
+   */
+  @Override
+  public int propertyLength() {
+    return owner._ebean_getPropertyNames().length
+      + owner._ebean_getExtensionAccessors().getPropertyLength();
+  }
+
+  @Override
+  public Object value(int index) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      return owner._ebean_getField(index);
+    } else {
+      int offset = getOffset(accessor);
+      return getExtensionBean(accessor)._ebean_getField(index - offset);
+    }
+  }
+
+  @Override
+  public Object valueIntercept(int index) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      return owner._ebean_getFieldIntercept(index);
+    } else {
+      int offset = getOffset(accessor);
+      return getExtensionBean(accessor)._ebean_getFieldIntercept(index - offset);
+    }
+  }
+
+  @Override
+  public void setValue(int index, Object value) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      owner._ebean_setField(index, value);
+    } else {
+      int offset = getOffset(accessor);
+      getExtensionBean(accessor)._ebean_setField(index - offset, value);
+    }
+  }
+
+  @Override
+  public void setValueIntercept(int index, Object value) {
+    ExtensionAccessor accessor = findAccessor(index);
+    if (accessor == null) {
+      owner._ebean_setFieldIntercept(index, value);
+    } else {
+      int offset = getOffset(accessor);
+      getExtensionBean(accessor)._ebean_setFieldIntercept(index - offset, value);
+    }
   }
 }

@@ -47,6 +47,16 @@ declare
   expected_error exception;
   pragma exception_init(expected_error, -2443);
 begin
+  execute immediate 'alter table migtest_e_basic drop constraint uq_migtest_e_basic_indextest7';
+exception
+  when expected_error then null;
+end;
+$$;
+delimiter $$
+declare
+  expected_error exception;
+  pragma exception_init(expected_error, -2443);
+begin
   execute immediate 'alter table migtest_e_enum drop constraint ck_migtest_e_enum_test_status';
 exception
   when expected_error then null;
@@ -217,6 +227,8 @@ update migtest_e_basic set status = 'A' where status is null;
 
 -- rename all collisions;
 
+update migtest_e_basic set default_test = 0 where default_test is null;
+
 insert into migtest_e_user (id) select distinct user_id from migtest_e_basic;
 
 -- NOTE: table has @History - special migration may be necessary
@@ -238,6 +250,7 @@ alter table migtest_e_basic modify status2 default null;
 alter table migtest_e_basic modify status2 null;
 alter table migtest_e_basic modify a_lob default null;
 alter table migtest_e_basic modify a_lob null;
+alter table migtest_e_basic modify default_test not null;
 alter table migtest_e_basic modify user_id null;
 alter table migtest_e_basic add new_string_field varchar2(255) default 'foo''bar' not null;
 alter table migtest_e_basic add new_boolean_field number(1) default 1 not null;
@@ -311,4 +324,5 @@ alter table migtest_oto_child add constraint fk_migtest_oto_child_master_id fore
 
 create index ix_migtest_e_basic_indextest3 on migtest_e_basic (indextest3);
 create index ix_migtest_e_basic_indextest6 on migtest_e_basic (indextest6);
+create index ix_migtest_e_basic_indextest7 on migtest_e_basic (indextest7);
 create index ix_table_textfield2 on "table" (textfield2);

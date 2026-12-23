@@ -1,6 +1,7 @@
 package io.ebean.text.json;
 
 import io.avaje.json.JsonReader;
+import io.ebean.BeanMergeOptions;
 import io.ebean.FetchPath;
 import io.ebean.plugin.BeanType;
 
@@ -63,7 +64,9 @@ public interface JsonContext {
    * instances, so the object identity will not be preserved here.
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, JsonReader)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, JsonReader parser) throws JsonIOException;
 
   /**
@@ -71,7 +74,9 @@ public interface JsonContext {
    * See {@link #toBean(Class, JsonReader)} for details modified.
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, JsonReader, JsonReadOptions)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, JsonReader parser, JsonReadOptions options) throws JsonIOException;
 
   /**
@@ -79,7 +84,9 @@ public interface JsonContext {
    * See {@link #toBean(Class, JsonReader)} for details
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, Reader)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, Reader json) throws JsonIOException;
 
   /**
@@ -87,7 +94,9 @@ public interface JsonContext {
    * See {@link #toBean(Class, JsonReader)} for details modified.
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, Reader, JsonReadOptions)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, Reader json, JsonReadOptions options) throws JsonIOException;
 
   /**
@@ -95,7 +104,9 @@ public interface JsonContext {
    * See {@link #toBean(Class, JsonReader)} for details
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, String)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, String json) throws JsonIOException;
 
   /**
@@ -103,7 +114,9 @@ public interface JsonContext {
    * See {@link #toBean(Class, JsonReader)} for details
    *
    * @throws JsonIOException When IOException occurs
+   * @deprecated use {@link #toBean(Class, String, JsonReadOptions)} and {@link io.ebean.Database#mergeBeans(Object, Object, BeanMergeOptions)}
    */
+  @Deprecated
   <T> void toBean(T target, String json, JsonReadOptions options) throws JsonIOException;
 
   /**

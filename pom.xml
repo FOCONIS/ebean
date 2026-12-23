@@ -18,7 +18,7 @@
 
   <scm>
     <url>https://github.com/ebean-orm/ebean</url>
-    <developerConnection>scm:git:git@github.com:ebean-orm/ebean.git</developerConnection>
+    <developerConnection>scm:git:git@github.com:FOCONIS/ebean.git</developerConnection>
     <tag>HEAD</tag>
   </scm>
 
@@ -52,10 +52,31 @@
     <ebean-migration.version>14.4.0</ebean-migration.version>
     <ebean-test-containers.version>8.2</ebean-test-containers.version>
     <ebean-datasource.version>10.12</ebean-datasource.version>
-    <ebean-agent.version>18.7.0</ebean-agent.version>
+    <ebean-agent.version>18.7.0-FOC2</ebean-agent.version>
     <ebean-maven-plugin.version>18.7.0</ebean-maven-plugin.version>
     <surefire.useModulePath>false</surefire.useModulePath>
   </properties>
+
+  <repositories>
+    <repository>
+      <id>github-release</id>
+      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+    </repository>
+  </repositories>
+  <pluginRepositories>
+    <pluginRepository>
+      <id>github-release</id>
+      <url>https://maven.pkg.github.com/foconis/ebean-agent</url>
+    </pluginRepository>
+  </pluginRepositories>
+
+  <distributionManagement>
+    <repository>
+      <id>favf-sonatype-nexus-releases</id>
+      <name>Foconis Analytics Vilshofen Release Repository</name>
+      <url>https://artifacts.foconis.de/repository/favf-maven-releases/</url>
+    </repository>
+  </distributionManagement>
 
   <dependencies>
 
@@ -120,6 +141,47 @@
       <modules>
         <module>kotlin-querybean-generator</module>
       </modules>
+    </profile>
+    <profile>
+      <!-- Activated by the release build, which runs release:prepare/perform with -Prelease.
+           Builds source jars, as java11-oss binds the source plugin only in the 'central' profile. -->
+      <id>release</id>
+      <modules>
+        <!-- -Prelease deactivates the 'default' profile, so its modules have to be added here as well -->
+        <module>kotlin-querybean-generator</module>
+        <module>tests</module>
+      </modules>
+      <properties>
+        <!-- Empty default, can be set with -Darguments=... -->
+        <arguments/>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-release-plugin</artifactId>
+            <version>${maven-release-plugin.version}</version>
+            <configuration>
+              <autoVersionSubmodules>true</autoVersionSubmodules>
+              <!-- The JDK specific test modules are in the reactor to get their versions updated, but must not be built -->
+              <arguments>${arguments} -pl !:test-java16,!:test-kotlin</arguments>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>${maven-source-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
     <profile>
       <id>h2v1</id>

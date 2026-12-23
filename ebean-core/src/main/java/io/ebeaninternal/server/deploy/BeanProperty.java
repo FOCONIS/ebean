@@ -1,7 +1,7 @@
 package io.ebeaninternal.server.deploy;
 
 import io.avaje.json.JsonReader;
-import io.ebean.DataIntegrityException;
+import io.ebean.LengthCheckException;
 import io.ebean.ModifyAwareType;
 import io.ebean.ValuePair;
 import io.ebean.bean.EntityBean;
@@ -36,7 +36,11 @@ import io.ebeaninternal.server.properties.BeanPropertySetter;
 import io.ebeaninternal.server.query.STreeProperty;
 import io.ebeaninternal.server.query.SqlBeanLoad;
 import io.ebeaninternal.server.query.SqlJoinType;
-import io.ebeaninternal.server.type.*;
+import io.ebeaninternal.server.type.LocalEncryptedType;
+import io.ebeaninternal.server.type.ScalarTypeArray;
+import io.ebeaninternal.server.type.ScalarTypeBoolean;
+import io.ebeaninternal.server.type.ScalarTypeEnum;
+import io.ebeaninternal.server.type.ScalarTypeLogicalType;
 import io.ebeaninternal.util.ValueUtil;
 import io.ebeanservice.docstore.api.mapping.DocMappingBuilder;
 import io.ebeanservice.docstore.api.mapping.DocPropertyMapping;
@@ -576,7 +580,7 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
         if (s.length() > 50) {
           s = s.substring(0, 47) + "...";
         }
-        throw new DataIntegrityException("Cannot bind value '" + s + "' (effective length=" + length + ") to column '" + dbColumn + "' (length=" + dbLength + ")");
+        throw new LengthCheckException("Cannot bind value '" + s + "' (effective length=" + length + ") to column '" + dbColumn + "' (length=" + dbLength + ")");
       }
     }
   }
@@ -967,6 +971,13 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
     return importedPrimaryKey;
   }
 
+  /**
+   * If true, this property references O2O with its primary key.
+   */
+  public boolean isPrimaryKeyExport() {
+    return false;
+  }
+
   @Override
   public boolean isAssocMany() {
     // Returns false - override in BeanPropertyAssocMany.
@@ -1102,7 +1113,7 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
   /**
    * Return the bean Field associated with this property.
    */
-  private Field field() {
+  public Field field() {
     return field;
   }
 
@@ -1498,11 +1509,7 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
   public void jsonRead(SpiJsonReader ctx, EntityBean bean) throws IOException {
     Object objValue = jsonRead(ctx);
     if (jsonDeserialize) {
-      if (ctx.update()) {
-        setValueIntercept(bean, objValue);
-      } else {
-        setValue(bean, objValue);
-      }
+      setValue(bean, objValue);
     }
   }
 
@@ -1569,6 +1576,18 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
 
   public void merge(EntityBean bean, EntityBean existing) {
     // do nothing unless Many property
+  }
+
+  void mergeBeans(EntityBean bean, EntityBean existing, BeanMergeHelp mergeHelp) {
+    if (isDiscriminator()) {
+      return;
+    }
+    Object val = getValue(bean);
+    if (val != null && scalarType != null && scalarType.mutable()) {
+      // for mutable types, we must "clone" the object.
+      val = scalarType.parse(scalarType.format(val));
+    }
+    setValueIntercept(existing, val);
   }
 
   public void registerColumn(BeanDescriptor<?> desc, String prefix) {

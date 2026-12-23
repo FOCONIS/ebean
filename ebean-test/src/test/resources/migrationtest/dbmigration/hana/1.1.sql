@@ -34,6 +34,13 @@ delimiter $$
 do
 begin
 declare exit handler for sql_error_code 397 begin end;
+exec 'alter table migtest_e_basic drop constraint uq_migtest_e_basic_indextest7';
+end;
+$$;
+delimiter $$
+do
+begin
+declare exit handler for sql_error_code 397 begin end;
 exec 'alter table migtest_e_enum drop constraint ck_migtest_e_enum_test_status';
 end;
 $$;
@@ -211,6 +218,8 @@ update migtest_e_basic set status = 'A' where status is null;
 
 -- rename all collisions;
 
+update migtest_e_basic set default_test = 0 where default_test is null;
+
 insert into migtest_e_user (id) select distinct user_id from migtest_e_basic;
 
 -- NOTE: table has @History - special migration may be necessary
@@ -234,6 +243,7 @@ alter table migtest_ckey_parent add (assoc_id integer);
 alter table migtest_e_basic alter (status nvarchar(1) default 'A' not null,
    status2 nvarchar(127) default null,
    a_lob nvarchar(255) default null,
+   default_test integer default 0 not null,
    user_id integer);
 alter table migtest_e_basic add (new_string_field nvarchar(255) default 'foo''bar' not null,
    new_boolean_field boolean default true not null,
@@ -332,4 +342,5 @@ alter table migtest_oto_child add constraint fk_migtest_oto_child_master_id fore
 
 -- explicit index "ix_migtest_e_basic_indextest3" for single column "indextest3" of table "migtest_e_basic" is not necessary;
 -- explicit index "ix_migtest_e_basic_indextest6" for single column "indextest6" of table "migtest_e_basic" is not necessary;
+-- explicit index "ix_migtest_e_basic_indextest7" for single column "indextest7" of table "migtest_e_basic" is not necessary;
 -- explicit index "ix_table_textfield2" for single column "textfield2" of table ""table"" is not necessary;

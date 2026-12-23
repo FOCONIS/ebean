@@ -293,4 +293,54 @@ public class TestNestedTransaction extends BaseTestCase {
     }
   }
 
+  /**
+   * The outer transaction resumes after a {@code NOT_SUPPORTED} scope containing an inner transaction closes.
+   */
+  @Test
+  public void test_txn_with_not_supported() {
+
+    try (Transaction txn1 = DB.beginTransaction()) {
+      assertThat(getInScopeTransaction()).isNotNull();
+      getInScopeTransaction().putUserObject("foo", "bar");
+
+      try (Transaction txn2 = DB.beginTransaction(TxScope.notSupported())) {
+        // pause txn1
+        try (Transaction txn3 = DB.beginTransaction()) {
+          // create a new Txn scope
+          txn3.commit();
+        }
+        txn2.commit();
+      }
+      // resume txn1
+      assertThat(getInScopeTransaction().getUserObject("foo")).isEqualTo("bar");
+    }
+  }
+
+  @Test
+  public void test_txn_putUserObjectInRoot() {
+
+    try (Transaction txn1 = DB.beginTransaction(TxScope.requiresNew())) {
+      try (Transaction txn2 = DB.beginTransaction()) {
+        for (int i = 0; i < 2; i++) {
+
+          try (Transaction txn3 = DB.beginTransaction()) {
+            Object x = Transaction.current().root().getUserObject("x");
+            Object y = Transaction.current().getUserObject("y");
+            if (i == 0) {
+              assertThat(x).isNull();
+              assertThat(y).isNull();
+            } else {
+              assertThat(x).isEqualTo(2);
+              assertThat(y).isNull();
+            }
+            Transaction.current().root().putUserObject("x", 2);
+            Transaction.current().putUserObject("y", 3);
+            txn3.commit();
+          }
+        }
+        txn2.commit();
+      }
+    }
+  }
+
 }
