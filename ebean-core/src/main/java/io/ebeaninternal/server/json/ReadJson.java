@@ -5,6 +5,7 @@ import io.avaje.json.JsonReader;
 import io.avaje.json.JsonReader.Token;
 import io.avaje.json.stream.BufferRecycleStrategy;
 import io.avaje.json.stream.JsonStream;
+import io.ebean.BeanMergeOptions;
 import io.ebean.bean.EntityBean;
 import io.ebean.bean.EntityBeanIntercept;
 import io.ebean.bean.PersistenceContext;
@@ -132,7 +133,12 @@ public final class ReadJson implements SpiJsonReader {
     }
     Object existing = beanDesc.contextPutIfAbsent(persistenceContext, id, bean);
     if (existing != null) {
-      beanDesc.merge(bean, (EntityBean) existing);
+      // we found a bean in the persistence context AND we have deserialized the same bean
+      // so copy every property to the existing bean
+      BeanMergeOptions opts = new BeanMergeOptions();
+      opts.setPersistenceContext(persistenceContext);
+      opts.setMergeVersion(true);
+      beanDesc.mergeBeans(bean, (EntityBean) existing, opts);
     } else {
       if (loadContext != null) {
         EntityBeanIntercept ebi = bean._ebean_getIntercept();

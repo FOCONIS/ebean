@@ -293,6 +293,17 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     DB.delete(UTMaster.class, id);
   }
 
+  @Test
+  void toBean_sameIdTwice_laterValuesWin() {
+    Customer customer = DB.json().toBean(Customer.class,
+      "{\"billingAddress\":{\"id\":4711,\"line1\":\"first\",\"city\":\"city\"},"
+        + "\"shippingAddress\":{\"id\":4711,\"line1\":\"second\"}}");
+
+    assertThat(customer.getShippingAddress()).isSameAs(customer.getBillingAddress());
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("second");
+    assertThat(customer.getBillingAddress().getCity()).isEqualTo("city");
+  }
+
   private SpiJsonReader createRead(SpiEbeanServer server, BeanDescriptor<Customer> descriptor) {
     StringReader reader = new StringReader("{\"id\":123,\"name\":\"Hello Rob\"}");
     JsonReader parser = server.json().createParser(reader);
