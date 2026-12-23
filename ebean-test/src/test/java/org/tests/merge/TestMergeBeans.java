@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * @author Martin Trojak, Foconis Analytics GmbH
@@ -146,6 +147,45 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(existing.getContacts().get(0)).isSameAs(existingAlfred);
     assertThat(existingAlfred.getLastName()).isEqualTo("changed");
     assertThat(existingAlfred.getFirstName()).isEqualTo("Alfred");
+
+    DB.delete(Customer.class, saved.getId());
+  }
+
+  @Test
+  void mergeBeans_collectionWithoutClear_appendsLikeAdd() {
+    Customer saved = new Customer();
+    saved.setName("collection");
+    Contact alfred = new Contact("Alfred", "P");
+    Contact anton = new Contact("Anton", "P");
+    saved.getContacts().add(alfred);
+    saved.getContacts().add(anton);
+    DB.save(saved);
+
+    Customer existing = DB.find(Customer.class, saved.getId());
+    Contact existingAlfred = existing.getContacts().stream()
+      .filter(contact -> contact.getId() == alfred.getId())
+      .findFirst().orElseThrow();
+
+    Contact incoming = new Contact();
+    incoming.setId(alfred.getId());
+    incoming.setLastName("changed");
+    Customer bean = new Customer();
+    bean.getContacts().add(incoming);
+    bean.getContacts().add(new Contact("Berta", "P"));
+
+    BeanMergeOptions options = new BeanMergeOptions();
+    options.setClearCollections(false);
+    DB.getDefault().mergeBeans(bean, existing, options);
+
+    assertThat(existing.getContacts()).extracting(Contact::getFirstName)
+      .containsExactlyInAnyOrder("Alfred", "Anton", "Alfred", "Berta");
+    assertThat(existing.getContacts()).filteredOn(contact -> contact == existingAlfred).hasSize(2);
+    assertThat(existingAlfred.getLastName()).isEqualTo("changed");
+
+    DB.save(existing);
+    Customer reloaded = DB.find(Customer.class).setUseCache(false).where().idEq(saved.getId()).findOne();
+    assertThat(reloaded.getContacts()).extracting(Contact::getFirstName, Contact::getLastName)
+      .containsExactlyInAnyOrder(tuple("Alfred", "changed"), tuple("Anton", "P"), tuple("Berta", "P"));
 
     DB.delete(Customer.class, saved.getId());
   }
