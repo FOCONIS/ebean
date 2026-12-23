@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
@@ -261,6 +262,54 @@ public class TestVirtualProps {
       }
     });
     assertThat(visited).containsOnly(entry(ebi.findProperty("ext"), Arrays.asList("after", "before")));
+
+    db.delete(found);
+  }
+
+  @Test
+  void testHasDirtyPropertyExtensionChanged() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("hasDirtyExt");
+    Extension1.get(base).setExt("before");
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    Extension1.get(found).setExt("after");
+
+    EntityBeanIntercept ebi = ((EntityBean) found)._ebean_getIntercept();
+    assertThat(ebi.hasDirtyProperty(Set.of("ext"))).isTrue();
+
+    db.delete(found);
+  }
+
+  @Test
+  void testHasDirtyPropertyExtensionUnchanged() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("hasDirtyBase");
+    Extension1.get(base).setExt("unchanged");
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    found.setData("changed");
+
+    EntityBeanIntercept ebi = ((EntityBean) found)._ebean_getIntercept();
+    assertThat(ebi.hasDirtyProperty(Set.of("ext"))).isFalse();
+
+    db.delete(found);
+  }
+
+  @Test
+  void testHasDirtyPropertyBaseChangedWithExtensions() {
+    VirtualBaseA base = new VirtualBaseA();
+    base.setData("hasDirtyData");
+    Extension1.get(base).setExt("unchanged");
+    db.save(base);
+
+    VirtualBaseA found = db.find(VirtualBaseA.class, base.getId());
+    found.setData("changed");
+
+    EntityBeanIntercept ebi = ((EntityBean) found)._ebean_getIntercept();
+    assertThat(ebi.hasDirtyProperty(Set.of("data"))).isTrue();
 
     db.delete(found);
   }

@@ -533,17 +533,11 @@ public final class InterceptReadWrite extends InterceptBase {
 
   @Override
   public boolean hasDirtyProperty(Set<String> propertyNames) {
-    final String[] names = owner._ebean_getPropertyNames();
     final int len = propertyLength();
     for (int i = 0; i < len; i++) {
-      if (isChangedProp(i)) {
-        if (propertyNames.contains(names[i])) {
-          return true;
-        }
-      } else if ((flags[i] & FLAG_EMBEDDED_DIRTY) != 0) {
-        if (propertyNames.contains(names[i])) {
-          return true;
-        }
+      // property(i) also resolves the names of extension properties
+      if ((isChangedProp(i) || (flags[i] & FLAG_EMBEDDED_DIRTY) != 0) && propertyNames.contains(property(i))) {
+        return true;
       }
     }
     return false;
