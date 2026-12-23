@@ -46,7 +46,7 @@ class BeanMergeHelp {
       this.mergeId = options.isMergeId();
       this.mergeVersion = options.isMergeVersion();
       this.clearCollections = options.isClearCollections();
-      this.addExistingToPersistenceContext = true;
+      this.addExistingToPersistenceContext = options.isAddExistingToPersistenceContext();
     }
   }
 
@@ -192,7 +192,7 @@ class BeanMergeHelp {
       }
     }
     if (wasReference && !desc.isReference(bean._ebean_getIntercept())) {
-      existing._ebean_intercept().setLoaded();
+      existing._ebean_intercept().setLoadedLazy();
     }
 
     return existing;
