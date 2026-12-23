@@ -18,7 +18,7 @@
 
   <scm>
     <url>https://github.com/ebean-orm/ebean</url>
-    <developerConnection>scm:git:git@github.com:ebean-orm/ebean.git</developerConnection>
+    <developerConnection>scm:git:git@github.com:FOCONIS/ebean.git</developerConnection>
     <tag>HEAD</tag>
   </scm>
 
