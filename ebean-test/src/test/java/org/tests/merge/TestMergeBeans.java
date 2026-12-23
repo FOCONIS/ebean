@@ -7,7 +7,6 @@ import io.ebean.test.LoggedSql;
 import io.ebean.xtest.BaseTestCase;
 import io.ebeaninternal.server.transaction.DefaultPersistenceContext;
 import jakarta.persistence.OptimisticLockException;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.Address;
 import org.tests.model.basic.Contact;
@@ -72,7 +71,6 @@ class TestMergeBeans extends BaseTestCase {
   }
 
   @Test
-  @Disabled("red: BeanMergeHelp calls setLoaded() on a merged reference, which clears all change flags, so save writes nothing (also in 14.11)")
   void mergeBeans_intoReference_unmergedPropertiesStillLazyLoad() {
     Map<String, Object> content = new LinkedHashMap<>();
     content.put("a", 1L);
@@ -90,6 +88,10 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(ref.getContent()).containsOnlyKeys("a");
     assertThat(ref.getName()).isEqualTo("changed");
     assertThat(DB.beanState(ref).changedProps()).containsOnly("name");
+
+    DB.save(ref);
+    EBasicJsonMap reloaded = DB.find(EBasicJsonMap.class).where().idEq(saved.getId()).findOne();
+    assertThat(reloaded.getName()).isEqualTo("changed");
 
     DB.delete(EBasicJsonMap.class, saved.getId());
   }
@@ -273,7 +275,6 @@ class TestMergeBeans extends BaseTestCase {
   }
 
   @Test
-  @Disabled("red: BeanMergeHelp ignores addExistingToPersistenceContext and always uses true (also in 14.11)")
   void mergeBeans_withoutAddExistingToPersistenceContext_doesNotReuseExistingItems() {
     Customer saved = new Customer();
     saved.setName("collection");
