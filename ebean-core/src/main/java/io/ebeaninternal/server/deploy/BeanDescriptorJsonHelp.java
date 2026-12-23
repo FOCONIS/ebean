@@ -63,7 +63,7 @@ final class BeanDescriptorJsonHelp<T> {
   }
 
   @SuppressWarnings("unchecked")
-  T jsonRead(SpiJsonReader jsonRead, String path, boolean withInheritance, T target) throws IOException {
+  T jsonRead(SpiJsonReader jsonRead, String path, boolean withInheritance) throws IOException {
     JsonReader parser = jsonRead.parser();
     if (parser.isNullValue()) {
       return null;
@@ -74,7 +74,7 @@ final class BeanDescriptorJsonHelp<T> {
     }
 
     if (desc.inheritInfo == null || !withInheritance) {
-      return jsonReadObject(jsonRead, path, target);
+      return jsonReadObject(jsonRead, path);
     }
 
     Map<String, Object> node = EJson.parseObject(parser);
@@ -89,25 +89,18 @@ final class BeanDescriptorJsonHelp<T> {
     SpiJsonReader newReader = jsonRead.forJson(rawObject);
     if (discValue == null) {
       if (!desc.isAbstractType()) {
-        return desc.jsonReadObject(newReader, path, target);
+        return desc.jsonReadObject(newReader, path);
       }
       String msg = "Error reading inheritance discriminator - expected [" + discColumn + "] but no json key?";
       throw new IllegalStateException(msg);
     }
 
     BeanDescriptor<T> inheritDesc = (BeanDescriptor<T>) inheritInfo.readType(String.valueOf(discValue)).desc();
-    return inheritDesc.jsonReadObject(newReader, path, target);
+    return inheritDesc.jsonReadObject(newReader, path);
   }
 
-  private T jsonReadObject(SpiJsonReader readJson, String path, T target) throws IOException {
-    EntityBean bean;
-    if (target == null) {
-      bean = desc.createEntityBeanForJson();
-    } else if (desc.beanType.isInstance(target)) {
-      bean = (EntityBean) target;
-    } else {
-      throw new ClassCastException(target.getClass().getName() + " provided, but " + desc.beanType.getClass().getName() + " expected");
-    }
+  private T jsonReadObject(SpiJsonReader readJson, String path) throws IOException {
+    EntityBean bean = desc.createEntityBeanForJson();
     return jsonReadProperties(readJson, bean, path);
   }
 
@@ -125,12 +118,7 @@ final class BeanDescriptorJsonHelp<T> {
       String key = parser.nextField();
       BeanProperty p = desc.beanProperty(key);
       if (p != null) {
-        if (p.isVersion() && readJson.update()) {
-          // skip version prop during update
-          p.jsonRead(readJson);
-        } else {
-          p.jsonRead(readJson, bean);
-        }
+        p.jsonRead(readJson, bean);
       } else {
         // read an unmapped property
         if (unmappedProperties == null) {

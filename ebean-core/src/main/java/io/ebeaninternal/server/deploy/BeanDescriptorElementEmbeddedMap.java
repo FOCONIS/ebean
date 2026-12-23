@@ -55,14 +55,14 @@ class BeanDescriptorElementEmbeddedMap<T> extends BeanDescriptorElementEmbedded<
     while (parser.hasNextField()) {
       String fieldName = parser.nextField();
       if (stringKey) {
-        Object val = readJsonElement(readJson, null, null); // CHECKME: Update existing map entry here?
+        Object val = readJsonElement(readJson, null);
         add.addKeyValue(fieldName, val);
       } else {
         parser.beginObject();
         parser.nextField();
         Object key = scalarTypeKey.jsonRead(parser);
         parser.nextField();
-        Object val = readJsonElement(readJson, null, null); // CHECKME: Update existing map entry here?
+        Object val = readJsonElement(readJson, null);
         parser.endObject();
         add.addKeyValue(key, val);
       }

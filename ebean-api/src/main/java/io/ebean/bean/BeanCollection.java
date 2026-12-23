@@ -150,7 +150,11 @@ public interface BeanCollection<E> extends Serializable, ToStringAware {
    * <p>
    * For maps this returns the entrySet as we need the keys of the map.
    */
-  Collection<?> actualEntries();
+  Collection<?> actualEntries(boolean load);
+
+  default Collection<?> actualEntries() {
+    return actualEntries(false);
+  }
 
   /**
    * Returns entries, that were lazily added at the end of the list. Might be null.
@@ -235,4 +239,9 @@ public interface BeanCollection<E> extends Serializable, ToStringAware {
    * Freeze the collection returning an unmodifiable version.
    */
   Object freeze();
+
+  /**
+   * Clears the underlying collection.
+   */
+  void clear();
 }

@@ -8,7 +8,6 @@ import io.ebean.bean.BeanCollection;
 import io.ebean.bean.BeanCollection.ModifyListenMode;
 import io.ebean.bean.BeanCollectionAdd;
 import io.ebean.bean.EntityBean;
-import io.ebean.bean.EntityBeanIntercept;
 import io.ebean.bean.PersistenceContext;
 import io.ebean.plugin.PropertyAssocMany;
 import io.ebean.text.PathProperties;
@@ -28,7 +27,6 @@ import java.io.StringWriter;
 import java.util.*;
 
 import static java.lang.System.Logger.Level.ERROR;
-import static java.lang.System.Logger.Level.WARNING;
 
 /**
  * Property mapped to a List Set or Map.
@@ -237,6 +235,48 @@ public class BeanPropertyAssocMany<T> extends BeanPropertyAssoc<T> implements ST
         }
       }
     }
+  }
+
+  @Override
+  void mergeBeans(EntityBean bean, EntityBean existing, BeanMergeHelp mergeHelp) {
+    mergeHelp.pushPath(name);
+    Object fromCollection = beanCollection(bean);
+    Object existingCollection = getValue(existing);
+    if (fromCollection instanceof BeanCollection) {
+      BeanCollection fromBC = (BeanCollection) fromCollection;
+
+      if (fromBC.isPopulated()) {
+        BeanCollection toBC;
+        if (existingCollection instanceof BeanCollection) {
+          toBC = (BeanCollection) existingCollection;
+          if (mergeHelp.addExistingToPersistenceContext()) {
+            for (Object detailBean : toBC.actualEntries(true)) {
+              mergeHelp.contextPutExisting(targetDescriptor, (EntityBean) detailBean);
+            }
+          }
+          if (mergeHelp.clearCollections()) {
+            toBC.clear();
+          }
+        } else {
+          toBC = createEmpty(existing);
+          toBC.setDisableLazyLoad(true);
+          setValueIntercept(existing, toBC);
+        }
+
+        for (Object detailBean : fromBC.actualDetails()) {
+          if (detailBean instanceof EntityBean) {
+            EntityBean toBean = mergeHelp.mergeBeans(targetDescriptor, (EntityBean) detailBean, null);
+            if (childMasterProperty != null) {
+              childMasterProperty.setValue(toBean, existing);
+            }
+            toBC.addBean(toBean);
+          }
+        }
+      }
+    } else {
+      setValueIntercept(existing, fromCollection);
+    }
+    mergeHelp.popPath();
   }
 
   /**
@@ -1105,7 +1145,7 @@ public class BeanPropertyAssocMany<T> extends BeanPropertyAssoc<T> implements ST
     if (parser.isNullValue()) {
       return null;
     }
-    return jsonReadCollection(ctx, null, null);
+    return jsonReadCollection(ctx, null);
   }
 
   /**
@@ -1118,17 +1158,16 @@ public class BeanPropertyAssocMany<T> extends BeanPropertyAssoc<T> implements ST
   /**
    * Read the collection (JSON Array) containing entity beans.
    */
-  public Object jsonReadCollection(SpiJsonReader readJson, EntityBean parentBean, Object targets) throws IOException {
+  public Object jsonReadCollection(SpiJsonReader readJson, EntityBean parentBean) throws IOException {
     if (elementDescriptor != null && elementDescriptor.isJsonReadCollection()) {
       return elementDescriptor.jsonReadCollection(readJson, parentBean);
     }
     BeanCollection<?> collection = createEmpty(parentBean);
     BeanCollectionAdd add = beanCollectionAdd(collection);
-    Map<Object, T> existingBeans = extractBeans(targets);
     JsonReader parser = readJson.parser();
     parser.beginArray();
     while (parser.hasNextElement()) {
-      EntityBean detailBean = getDetailBean(readJson, existingBeans);
+      EntityBean detailBean = (EntityBean) targetDescriptor.jsonRead(readJson, name);
       if (detailBean != null) {
         add.addEntityBean(detailBean);
         if (parentBean != null && childMasterProperty != null) {
@@ -1138,124 +1177,6 @@ public class BeanPropertyAssocMany<T> extends BeanPropertyAssoc<T> implements ST
       }
     }
     return collection;
-  }
-
-  /**
-   * Find bean in the target collection and reuse it for JSON update.
-   */
-  private EntityBean getDetailBean(SpiJsonReader readJson, Map<Object, T> targets) throws IOException {
-    BeanProperty idProperty = targetDescriptor.idProperty();
-    if (targets == null || idProperty == null) {
-      return (EntityBean) targetDescriptor.jsonRead(readJson, name, null);
-    }
-    /// ROB Checkme
-    JsonReader parser = readJson.parser();
-    if (parser.isNullValue()) {
-      return null;
-    }
-    EntityBean incomingBean = (EntityBean) targetDescriptor.jsonRead(readJson, name, null);
-    Object id = idProperty.getValue(incomingBean);
-    EntityBean existingBean = (EntityBean) targets.get(id);
-    if (existingBean == null) {
-      return incomingBean;
-    }
-    mergeLoadedBean(targetDescriptor, incomingBean, existingBean);
-    return existingBean;
-  }
-
-  private void mergeLoadedBean(BeanDescriptor<?> descriptor, EntityBean incomingBean, EntityBean existingBean) {
-    EntityBeanIntercept incomingIntercept = incomingBean._ebean_getIntercept();
-    for (BeanProperty property : descriptor.propertiesBaseScalar()) {
-      if (incomingIntercept.isLoadedProperty(property.propertyIndex())) {
-        property.setValueIntercept(existingBean, property.getValue(incomingBean));
-      }
-    }
-    for (BeanPropertyAssocMany<?> property : descriptor.propertiesMany()) {
-      if (incomingIntercept.isLoadedProperty(property.propertyIndex())) {
-        Object mergedValue = mergeLoadedMany(property, property.getValue(incomingBean), property.getValue(existingBean));
-        property.setValueIntercept(existingBean, mergedValue);
-      }
-    }
-  }
-
-  private Object mergeLoadedMany(BeanPropertyAssocMany<?> property, Object incomingValue, Object existingValue) {
-    if (!(incomingValue instanceof Collection<?>)) {
-      return incomingValue;
-    }
-    if (!(existingValue instanceof Collection<?>)) {
-      return incomingValue;
-    }
-    Collection<?> incomingCollection = (Collection<?>) incomingValue;
-    Collection<?> existingCollection = (Collection<?>) existingValue;
-    BeanProperty idProperty = property.targetDescriptor.idProperty();
-    if (idProperty == null) {
-      return incomingValue;
-    }
-
-    Map<Object, EntityBean> existingById = new LinkedHashMap<>();
-    for (Object existingElement : existingCollection) {
-      if (existingElement instanceof EntityBean) {
-        EntityBean existingBean = (EntityBean) existingElement;
-        Object id = idProperty.getValue(existingBean);
-        if (id != null) {
-          existingById.put(id, existingBean);
-        }
-      }
-    }
-
-    BeanCollection<?> mergedCollection = property.createEmpty(null);
-    BeanCollectionAdd add = property.beanCollectionAdd(mergedCollection);
-    for (Object incomingElement : incomingCollection) {
-      if (!(incomingElement instanceof EntityBean)) {
-        continue;
-      }
-      EntityBean incomingBean = (EntityBean) incomingElement;
-      Object id = idProperty.getValue(incomingBean);
-      EntityBean existingBean = id == null ? null : existingById.get(id);
-      if (existingBean == null) {
-        add.addEntityBean(incomingBean);
-      } else {
-        mergeLoadedBean(property.targetDescriptor, incomingBean, existingBean);
-        add.addEntityBean(existingBean);
-      }
-    }
-    return mergedCollection;
-  }
-
-  /**
-   * Extract beans, that are currently in the target collection. (targets can be a List/Set/Map)
-   */
-  private Map<Object, T> extractBeans(Object targets) {
-    Collection<T> beans;
-
-    if (targets == null) {
-      return null;
-    } else if (targets instanceof Map) {
-      if (((Map<?, T>) targets).isEmpty()) {
-        return null;
-      }
-      beans = ((Map<?, T>) targets).values();
-    } else if (targets instanceof Collection) {
-      if (((Collection<?>) targets).isEmpty()) {
-        return null;
-      }
-      beans = (Collection<T>) targets;
-    } else {
-      CoreLog.log.log(WARNING, "Found non collection value " + targets.getClass().getSimpleName());
-      return null;
-    }
-
-    BeanProperty idProp = targetDescriptor.idProperty();
-    Map<Object, T> ret = new HashMap<>();
-    for (T bean : beans) {
-      if (bean instanceof EntityBean) {
-        Object id = idProp.getValue((EntityBean) bean);
-        if (id != null) {
-          ret.put(id, bean);
-        }
-      }
-    }
-    return ret.isEmpty() ? null : ret;
   }
 
   /**

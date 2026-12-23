@@ -115,7 +115,7 @@ public final class DJsonContext implements SpiJsonContext {
   public <T> T toBean(Class<T> cls, JsonReader parser, JsonReadOptions options) throws JsonIOException {
     BeanDescriptor<T> desc = getDescriptor(cls);
     try {
-      return desc.jsonRead(new ReadJson(desc, parser, options, determineObjectMapper(options), false, stream()), null, null);
+      return desc.jsonRead(new ReadJson(desc, parser, options, determineObjectMapper(options), stream()), null);
     } catch (IOException e) {
       throw new JsonIOException(e);
     }
@@ -148,10 +148,12 @@ public final class DJsonContext implements SpiJsonContext {
 
   @SuppressWarnings("unchecked")
   @Override
+  @Deprecated
   public <T> void toBean(T target, JsonReader parser, JsonReadOptions options) throws JsonIOException {
     BeanDescriptor<T> desc = (BeanDescriptor<T>) getDescriptor(target.getClass());
     try {
-      desc.jsonRead(new ReadJson(desc, parser, options, determineObjectMapper(options), target != null, stream()), null, target);
+      T bean = desc.jsonRead(new ReadJson(desc, parser, options, determineObjectMapper(options), stream()), null);
+      desc.mergeBeans((EntityBean) bean, (EntityBean) target, null);
     } catch (IOException e) {
       throw new JsonIOException(e);
     }
@@ -160,13 +162,13 @@ public final class DJsonContext implements SpiJsonContext {
   @Override
   public <T> DJsonBeanReader<T> createBeanReader(Class<T> cls, JsonReader parser, JsonReadOptions options) throws JsonIOException {
     BeanDescriptor<T> desc = getDescriptor(cls);
-    return new DJsonBeanReader<>(desc, new ReadJson(desc, parser, options, determineObjectMapper(options), false, stream()));
+    return new DJsonBeanReader<>(desc, new ReadJson(desc, parser, options, determineObjectMapper(options), stream()));
   }
 
   @Override
   public <T> DJsonBeanReader<T> createBeanReader(BeanType<T> beanType, JsonReader parser, JsonReadOptions options) throws JsonIOException {
     BeanDescriptor<T> desc = (BeanDescriptor<T>) beanType;
-    SpiJsonReader readJson = new ReadJson(desc, parser, options, determineObjectMapper(options), false, stream());
+    SpiJsonReader readJson = new ReadJson(desc, parser, options, determineObjectMapper(options), stream());
     return new DJsonBeanReader<>(desc, readJson);
   }
 
@@ -198,7 +200,7 @@ public final class DJsonContext implements SpiJsonContext {
   @Override
   public <T> List<T> toList(Class<T> cls, JsonReader src, JsonReadOptions options) throws JsonIOException {
     BeanDescriptor<T> desc = getDescriptor(cls);
-    SpiJsonReader readJson = new ReadJson(desc, src, options, determineObjectMapper(options), false, stream());
+    SpiJsonReader readJson = new ReadJson(desc, src, options, determineObjectMapper(options), stream());
     try {
       if (src.isNullValue()) {
         return null;
@@ -210,7 +212,7 @@ public final class DJsonContext implements SpiJsonContext {
       List<T> list = new ArrayList<>();
       src.beginArray();
       while (src.hasNextElement()) {
-        T bean = desc.jsonRead(readJson, null, null);
+        T bean = desc.jsonRead(readJson, null);
         if (bean != null) {
           list.add(bean);
         }
@@ -380,7 +382,7 @@ public final class DJsonContext implements SpiJsonContext {
   public SpiJsonReader createJsonRead(BeanType<?> beanType, String json) {
     BeanDescriptor<?> desc = (BeanDescriptor<?>) beanType;
     JsonReader parser = createParser(json);
-    return new ReadJson(desc, parser, null, defaultObjectMapper, false, stream());
+    return new ReadJson(desc, parser, null, defaultObjectMapper, stream());
   }
 
   @Override

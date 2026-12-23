@@ -170,7 +170,10 @@ public final class BeanSet<E> extends AbstractBeanCollection<E> implements Seque
   }
 
   @Override
-  public Collection<?> actualEntries() {
+  public Collection<?> actualEntries(boolean load) {
+    if (load) {
+      init();
+    }
     return set;
   }
 

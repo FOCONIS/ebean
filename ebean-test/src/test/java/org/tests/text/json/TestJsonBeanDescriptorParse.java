@@ -4,6 +4,9 @@ import io.avaje.json.JsonReader;
 import io.avaje.json.stream.JsonStream;
 import io.ebean.BeanState;
 import io.ebean.DB;
+import io.ebean.ValuePair;
+import io.ebean.test.LoggedSql;
+import io.ebean.text.json.JsonReadOptions;
 import io.ebean.xtest.BaseTestCase;
 import io.ebeaninternal.api.SpiEbeanServer;
 import io.ebeaninternal.api.json.SpiJsonReader;
@@ -18,6 +21,8 @@ import org.tests.model.basic.*;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,7 +71,7 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     BeanDescriptor<Customer> descriptor = server.descriptor(Customer.class);
 
     SpiJsonReader readJson = createRead(server, descriptor);
-    Customer customer = descriptor.jsonRead(readJson, null, null);
+    Customer customer = descriptor.jsonRead(readJson, null);
 
     assertEquals(Integer.valueOf(123), customer.getId());
     assertEquals("Hello Rob", customer.getName());
@@ -184,11 +189,126 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     DB.delete(customer); // cleanup*/
   }
 
+  @Test
+  public void testJsonLazyRead() throws IOException {
+    JsonReadOptions opts = new JsonReadOptions();
+    opts.setEnableLazyLoading(true);
+    Customer customer = DB.json().toBean(Customer.class, "{\"id\": 234}", opts);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("foo");
+
+  }
+
+  @Test
+  public void testJsonCollectionUnpopulated() throws IOException {
+    Customer customer = DB.json().toBean(Customer.class, "{\"id\": 234, \"name\" : \"Roland\"}");
+    assertThat(customer.getBillingAddress()).isNull();
+    List<Contact> contacts = customer.getContacts();
+    assertThat(contacts).isEmpty();
+  }
+
+  @Test
+  void toBean_target_manyToOneWithOtherId_doesNotModifyExistingAssociation() {
+    Customer customer = DB.find(Customer.class, 234);
+    Integer fooAddressId = customer.getBillingAddress().getId();
+
+    Address otherAddress = new Address();
+    otherAddress.setLine1("other");
+    DB.save(otherAddress);
+    customer.setBillingAddress(otherAddress);
+    DB.save(customer);
+
+    customer = DB.find(Customer.class, 234);
+    Address existingAddress = customer.getBillingAddress();
+    assertThat(existingAddress.getLine1()).isEqualTo("other");
+
+    DB.json().toBean(customer, "{\"billingAddress\":{\"id\":" + fooAddressId + ",\"line1\":\"bar\"}}");
+
+    assertThat(existingAddress.getId())
+      .as("the previously referenced address must keep its id")
+      .isEqualTo(otherAddress.getId());
+    assertThat(existingAddress.getLine1())
+      .as("the previously referenced address must not be modified")
+      .isEqualTo("other");
+    assertThat(customer.getBillingAddress().getId()).isEqualTo(fooAddressId);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+
+    DB.delete(Customer.class, 234);
+    DB.delete(Address.class, otherAddress.getId());
+  }
+
+  @Test
+  public void testJsonUpdateManyToOne() throws IOException {
+    Customer customer = DB.find(Customer.class, 234);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("foo");
+    Integer fooAddressId = customer.getBillingAddress().getId();
+
+    Address address = new Address();
+    address.setLine1("bar");
+    DB.save(address);
+    customer.setBillingAddress(address);
+    DB.save(customer);
+
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+    JsonReadOptions opts = new JsonReadOptions();
+
+    LoggedSql.start();
+    Customer jsonBean = DB.json().toBean(Customer.class, "{\"billingAddress\":{\"id\": " + fooAddressId + ", \"line1\" : \"bar\"}}", opts);
+    DB.getDefault().mergeBeans(jsonBean, customer, null);
+    assertThat(LoggedSql.stop()).isEmpty();
+
+    Map<String, ValuePair> dirty = DB.beanState(customer.getBillingAddress()).dirtyValues();
+    assertThat(dirty).containsKeys("line1").hasSize(1);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("bar");
+    assertThat(dirty.get("line1").getOldValue()).isEqualTo("foo");
+
+  }
+
+  @Test
+  public void testJsonUpdateWithDbJson() {
+    UTMaster master = new UTMaster("m0");
+    master.setJournal(new UTMaster.Journal());
+    master.getJournal().addEntry();
+    master.getJournal().addEntry();
+    DB.save(master);
+    Integer id = master.getId();
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"newName\",\"description\":\"master\",\"journal\":{\"entries\":[\"newEntry\"]},\"details\":[],\"version\":1}");
+
+    assertThat(master.getName()).isEqualTo("newName");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(1);
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"name\",\"journal\":{}}");
+
+    assertThat(master.getName()).isEqualTo("name");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(0);
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"newName\",\"description\":\"master\",\"journal\":{\"entries\":[\"newEntry\"]},\"details\":[],\"version\":1}");
+
+    assertThat(master.getName()).isEqualTo("newName");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(1);
+
+    DB.delete(UTMaster.class, id);
+  }
+
+  @Test
+  void toBean_sameIdTwice_laterValuesWin() {
+    Customer customer = DB.json().toBean(Customer.class,
+      "{\"billingAddress\":{\"id\":4711,\"line1\":\"first\",\"city\":\"city\"},"
+        + "\"shippingAddress\":{\"id\":4711,\"line1\":\"second\"}}");
+
+    assertThat(customer.getShippingAddress()).isSameAs(customer.getBillingAddress());
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("second");
+    assertThat(customer.getBillingAddress().getCity()).isEqualTo("city");
+  }
+
   private SpiJsonReader createRead(SpiEbeanServer server, BeanDescriptor<Customer> descriptor) {
     StringReader reader = new StringReader("{\"id\":123,\"name\":\"Hello Rob\"}");
     JsonReader parser = server.json().createParser(reader);
 
-    return new ReadJson(descriptor, parser, null, null, false, JsonStream.builder().build());
+    return new ReadJson(descriptor, parser, null, null, JsonStream.builder().build());
   }
 
 }

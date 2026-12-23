@@ -49,11 +49,8 @@ class BeanPropertyAssocManyJsonHelp {
     if (Token.BEGIN_ARRAY != event && Token.BEGIN_OBJECT != event) {
       throw new IllegalStateException("Unexpected token " + event + " - expecting start array or object");
     }
-    if (readJson.update()) {
-      many.setValueIntercept(parentBean, many.jsonReadCollection(readJson, parentBean, many.getValue(parentBean)));
-    } else {
-      many.setValue(parentBean, many.jsonReadCollection(readJson, parentBean, null));
-    }
+
+    many.setValue(parentBean, many.jsonReadCollection(readJson, parentBean));
   }
 
   /**
