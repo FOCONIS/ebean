@@ -21,6 +21,7 @@ import org.tests.model.basic.*;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -186,6 +187,23 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     DB.json().toBean(customer, "{\"billingAdress\":{\"line2\":\"foo\"}}");
     assertEquals("foo", customer.getBillingAddress().getLine2());
     DB.delete(customer); // cleanup*/
+  }
+
+  @Test
+  public void testJsonLazyRead() throws IOException {
+    JsonReadOptions opts = new JsonReadOptions();
+    opts.setEnableLazyLoading(true);
+    Customer customer = DB.json().toBean(Customer.class, "{\"id\": 234}", opts);
+    assertThat(customer.getBillingAddress().getLine1()).isEqualTo("foo");
+
+  }
+
+  @Test
+  public void testJsonCollectionUnpopulated() throws IOException {
+    Customer customer = DB.json().toBean(Customer.class, "{\"id\": 234, \"name\" : \"Roland\"}");
+    assertThat(customer.getBillingAddress()).isNull();
+    List<Contact> contacts = customer.getContacts();
+    assertThat(contacts).isEmpty();
   }
 
   @Test
