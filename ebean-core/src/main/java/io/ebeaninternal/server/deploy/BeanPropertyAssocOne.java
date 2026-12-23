@@ -952,24 +952,12 @@ public class BeanPropertyAssocOne<T> extends BeanPropertyAssoc<T> implements STr
     }
   }
 
-  @SuppressWarnings("unchecked")
   @Override
   public void jsonRead(SpiJsonReader readJson, EntityBean bean) throws IOException {
     if (jsonDeserialize && targetDescriptor != null) {
-      // CHECKME: may we skip reading the object from the json stream?
-      T target = readJson.update() ? (T) getValue(bean) : null;
-      T assocBean = targetDescriptor.jsonRead(readJson, name, target);
-      if (readJson.update()) {
-        setValueIntercept(bean, assocBean);
-      } else {
-        setValue(bean, assocBean);
-      }
+      T assocBean = targetDescriptor.jsonRead(readJson, name);
+      setValue(bean, assocBean);
     }
-  }
-
-  @Override
-  public Object jsonRead(SpiJsonReader readJson) throws IOException {
-    return targetDescriptor.jsonRead(readJson, name, null);
   }
 
   public boolean isReference(Object detailBean) {

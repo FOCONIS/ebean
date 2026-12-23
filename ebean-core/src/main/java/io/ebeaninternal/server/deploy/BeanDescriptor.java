@@ -3474,12 +3474,12 @@ public class BeanDescriptor<T> implements BeanType<T>, STreeType, SpiBeanType {
     jsonHelp.jsonWriteProperties(writeJson, bean);
   }
 
-  public T jsonRead(SpiJsonReader jsonRead, String path, T target) throws IOException {
-    return jsonHelp.jsonRead(jsonRead, path, true, target);
+  public T jsonRead(SpiJsonReader jsonRead, String path) throws IOException {
+    return jsonHelp.jsonRead(jsonRead, path, true);
   }
 
-  T jsonReadObject(SpiJsonReader jsonRead, String path, T target) throws IOException {
-    return jsonHelp.jsonRead(jsonRead, path, false, target);
+  T jsonReadObject(SpiJsonReader jsonRead, String path) throws IOException {
+    return jsonHelp.jsonRead(jsonRead, path, false);
   }
 
   public List<BeanProperty[]> uniqueProps() {

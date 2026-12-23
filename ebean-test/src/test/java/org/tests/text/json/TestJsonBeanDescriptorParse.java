@@ -15,7 +15,6 @@ import io.ebeaninternal.server.json.ReadJson;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.*;
 
@@ -71,7 +70,7 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
     BeanDescriptor<Customer> descriptor = server.descriptor(Customer.class);
 
     SpiJsonReader readJson = createRead(server, descriptor);
-    Customer customer = descriptor.jsonRead(readJson, null, null);
+    Customer customer = descriptor.jsonRead(readJson, null);
 
     assertEquals(Integer.valueOf(123), customer.getId());
     assertEquals("Hello Rob", customer.getName());
@@ -97,40 +96,6 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
         + "  {\"id\": 790, \"firstName\": \"Anton\",  \"lastName\": null, \"notes\" : null } "
         + "]}";
     DB.json().toBean(customer, json);
-    DB.save(customer);
-
-    customer = DB.find(Customer.class, 234);
-    assertThat(customer.getContacts()).hasSize(2);
-    customer.getContacts().sort(Comparator.comparing(Contact::getId));
-
-    Contact contact = customer.getContacts().get(0);
-    assertThat(contact.getFirstName()).isEqualTo("Alfred");
-    assertThat(contact.getLastName()).isEqualTo("Praml");
-    assertThat(contact.getNotes()).hasSize(2).extracting(ContactNote::getNote)
-      .containsExactlyInAnyOrder("Order 200l beer", "Order 20 steaks");
-
-    contact = customer.getContacts().get(1);
-    assertThat(contact.getFirstName()).isEqualTo("Anton");
-    assertThat(contact.getLastName()).isEqualTo(null);
-    assertThat(contact.getNotes()).hasSize(1);
-
-  }
-
-  @Test
-  public void testJsonManyUpdateWithMergeBeans() {
-
-    Customer customer = DB.find(Customer.class, 234);
-    String json =
-      "{\"contacts\": [ "
-        + "  {\"id\": 789, \"lastName\": \"Praml\", \"notes\": ["
-        + "    {\"id\": 890,\"title\": \"Beer\",\"note\": \"Order 200l beer\",\"version\": 17},"
-        + "    {\"title\": \"Food\",\"note\": \"Order 20 steaks\"}"
-        + "  ]},"
-        + "  {\"id\": 790, \"firstName\": \"Anton\",  \"lastName\": null, \"notes\" : null } "
-        + "]}";
-
-    Customer jsonBean = DB.json().toBean(Customer.class, json);
-    DB.getDefault().mergeBeans(jsonBean, customer, null);
     DB.save(customer);
 
     customer = DB.find(Customer.class, 234);
@@ -224,7 +189,6 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
   }
 
   @Test
-  @Disabled("red until MergeBeans step 10: toBean(target) writes into the existing ManyToOne bean")
   void toBean_target_manyToOneWithOtherId_doesNotModifyExistingAssociation() {
     Customer customer = DB.find(Customer.class, 234);
     Integer fooAddressId = customer.getBillingAddress().getId();
@@ -281,11 +245,41 @@ public class TestJsonBeanDescriptorParse extends BaseTestCase {
 
   }
 
+  @Test
+  public void testJsonUpdateWithDbJson() {
+    UTMaster master = new UTMaster("m0");
+    master.setJournal(new UTMaster.Journal());
+    master.getJournal().addEntry();
+    master.getJournal().addEntry();
+    DB.save(master);
+    Integer id = master.getId();
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"newName\",\"description\":\"master\",\"journal\":{\"entries\":[\"newEntry\"]},\"details\":[],\"version\":1}");
+
+    assertThat(master.getName()).isEqualTo("newName");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(1);
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"name\",\"journal\":{}}");
+
+    assertThat(master.getName()).isEqualTo("name");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(0);
+
+    DB.json().toBean(master, "{\"id\":" + id + ",\"name\":\"newName\",\"description\":\"master\",\"journal\":{\"entries\":[\"newEntry\"]},\"details\":[],\"version\":1}");
+
+    assertThat(master.getName()).isEqualTo("newName");
+    assertThat(master.getDescription()).isEqualTo("master");
+    assertThat(master.getJournal().getEntries()).hasSize(1);
+
+    DB.delete(UTMaster.class, id);
+  }
+
   private SpiJsonReader createRead(SpiEbeanServer server, BeanDescriptor<Customer> descriptor) {
     StringReader reader = new StringReader("{\"id\":123,\"name\":\"Hello Rob\"}");
     JsonReader parser = server.json().createParser(reader);
 
-    return new ReadJson(descriptor, parser, null, null, false, JsonStream.builder().build());
+    return new ReadJson(descriptor, parser, null, null, JsonStream.builder().build());
   }
 
 }

@@ -1509,11 +1509,7 @@ public class BeanProperty implements ElPropertyValue, Property, STreeProperty {
   public void jsonRead(SpiJsonReader ctx, EntityBean bean) throws IOException {
     Object objValue = jsonRead(ctx);
     if (jsonDeserialize) {
-      if (ctx.update()) {
-        setValueIntercept(bean, objValue);
-      } else {
-        setValue(bean, objValue);
-      }
+      setValue(bean, objValue);
     }
   }
 
