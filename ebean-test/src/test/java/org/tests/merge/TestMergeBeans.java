@@ -5,6 +5,7 @@ import io.ebean.DB;
 import io.ebean.ValuePair;
 import io.ebean.test.LoggedSql;
 import io.ebean.xtest.BaseTestCase;
+import io.ebeaninternal.server.transaction.DefaultPersistenceContext;
 import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -269,5 +270,36 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(existing.getBillingAddress().getLine1()).isEqualTo("referenced");
 
     DB.delete(Address.class, address.getId());
+  }
+
+  @Test
+  @Disabled("red: BeanMergeHelp ignores addExistingToPersistenceContext and always uses true (also in 14.11)")
+  void mergeBeans_withoutAddExistingToPersistenceContext_doesNotReuseExistingItems() {
+    Customer saved = new Customer();
+    saved.setName("collection");
+    Contact alfred = new Contact("Alfred", "P");
+    saved.getContacts().add(alfred);
+    DB.save(saved);
+
+    Customer existing = DB.find(Customer.class, saved.getId());
+    Contact existingAlfred = existing.getContacts().get(0);
+
+    Contact incoming = new Contact();
+    incoming.setId(alfred.getId());
+    incoming.setLastName("changed");
+    Customer bean = new Customer();
+    bean.getContacts().add(incoming);
+
+    BeanMergeOptions options = new BeanMergeOptions();
+    options.setPersistenceContext(new DefaultPersistenceContext());
+    options.setAddExistingToPersistenceContext(false);
+    DB.getDefault().mergeBeans(bean, existing, options);
+
+    assertThat(existing.getContacts()).hasSize(1);
+    assertThat(existing.getContacts().get(0)).isNotSameAs(existingAlfred);
+    assertThat(existing.getContacts().get(0).getLastName()).isEqualTo("changed");
+    assertThat(existingAlfred.getLastName()).isEqualTo("P");
+
+    DB.delete(Customer.class, saved.getId());
   }
 }
