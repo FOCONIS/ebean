@@ -3,6 +3,7 @@ package org.tests.merge;
 import io.ebean.BeanMergeOptions;
 import io.ebean.DB;
 import io.ebean.ValuePair;
+import io.ebean.test.LoggedSql;
 import io.ebean.xtest.BaseTestCase;
 import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.Disabled;
@@ -250,5 +251,23 @@ class TestMergeBeans extends BaseTestCase {
     assertThat(paths).containsExactlyInAnyOrder("name", "billingAddress", "billingAddress.line1", "billingAddress.city");
     assertThat(existing.getBillingAddress().getLine1()).isEqualTo("new line");
     assertThat(existing.getBillingAddress().getCity()).isNull();
+  }
+
+  @Test
+  void mergeBeans_idOnlyReference_setsReferenceWithoutQuery() {
+    Address address = new Address();
+    address.setLine1("referenced");
+    DB.save(address);
+    Customer bean = DB.json().toBean(Customer.class, "{\"billingAddress\":{\"id\":" + address.getId() + "}}");
+    Customer existing = new Customer();
+
+    LoggedSql.start();
+    DB.getDefault().mergeBeans(bean, existing, null);
+    assertThat(LoggedSql.stop()).isEmpty();
+
+    assertThat(DB.beanState(existing.getBillingAddress()).isReference()).isTrue();
+    assertThat(existing.getBillingAddress().getLine1()).isEqualTo("referenced");
+
+    DB.delete(Address.class, address.getId());
   }
 }
