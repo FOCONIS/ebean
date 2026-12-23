@@ -12,7 +12,9 @@ import org.tests.model.basic.Contact;
 import org.tests.model.basic.Customer;
 import org.tests.model.json.EBasicJsonMap;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -224,5 +226,29 @@ class TestMergeBeans extends BaseTestCase {
 
     assertThat(created).isNotSameAs(bean);
     assertThat(created.getId()).isEqualTo(4711L);
+  }
+
+  @Test
+  void mergeBeans_mergeHandler_getsPathAndCanSkipProperties() {
+    Address address = new Address();
+    address.setLine1("new line");
+    address.setCity("new city");
+    Customer bean = new Customer();
+    bean.setName("name");
+    bean.setBillingAddress(address);
+
+    List<String> paths = new ArrayList<>();
+    BeanMergeOptions options = new BeanMergeOptions();
+    options.setMergeHandler((b, e, property, path) -> {
+      String fullPath = path == null ? property.name() : path + "." + property.name();
+      paths.add(fullPath);
+      return !fullPath.equals("billingAddress.city");
+    });
+    Customer existing = new Customer();
+    DB.getDefault().mergeBeans(bean, existing, options);
+
+    assertThat(paths).containsExactlyInAnyOrder("name", "billingAddress", "billingAddress.line1", "billingAddress.city");
+    assertThat(existing.getBillingAddress().getLine1()).isEqualTo("new line");
+    assertThat(existing.getBillingAddress().getCity()).isNull();
   }
 }
