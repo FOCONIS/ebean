@@ -4,6 +4,7 @@ import io.ebean.BeanMergeOptions;
 import io.ebean.DB;
 import io.ebean.ValuePair;
 import io.ebean.xtest.BaseTestCase;
+import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.Address;
@@ -15,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 /**
@@ -188,5 +190,39 @@ class TestMergeBeans extends BaseTestCase {
       .containsExactlyInAnyOrder(tuple("Alfred", "changed"), tuple("Anton", "P"), tuple("Berta", "P"));
 
     DB.delete(Customer.class, saved.getId());
+  }
+
+  @Test
+  void mergeBeans_withMergeVersion_staleVersionFailsOnSave() {
+    EBasicJsonMap saved = new EBasicJsonMap();
+    saved.setName("first");
+    DB.save(saved);
+    EBasicJsonMap client = DB.find(EBasicJsonMap.class, saved.getId());
+
+    EBasicJsonMap other = DB.find(EBasicJsonMap.class, saved.getId());
+    other.setName("other");
+    DB.save(other);
+
+    EBasicJsonMap existing = DB.find(EBasicJsonMap.class, saved.getId());
+    client.setName("client");
+    BeanMergeOptions options = new BeanMergeOptions();
+    options.setMergeVersion(true);
+    DB.getDefault().mergeBeans(client, existing, options);
+
+    assertThatThrownBy(() -> DB.save(existing)).isInstanceOf(OptimisticLockException.class);
+
+    DB.delete(EBasicJsonMap.class, saved.getId());
+  }
+
+  @Test
+  void mergeBeans_intoNewBean_takesOverIncomingId() {
+    EBasicJsonMap bean = new EBasicJsonMap();
+    bean.setId(4711L);
+    bean.setName("import");
+
+    EBasicJsonMap created = DB.getDefault().mergeBeans(bean, null, null);
+
+    assertThat(created).isNotSameAs(bean);
+    assertThat(created.getId()).isEqualTo(4711L);
   }
 }
