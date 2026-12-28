@@ -3,20 +3,20 @@
   <parent>
     <groupId>io.ebean</groupId>
     <artifactId>ebean-parent</artifactId>
-    <version>18.6.0-FOC1-SNAPSHOT</version>
+    <version>18.6.0-FOC1</version>
   </parent>
   <artifactId>ebean-core-json</artifactId>
   <name>ebean-core-json</name>
   <scm>
     <developerConnection>scm:git:git@github.com:ebean-orm/ebean.git</developerConnection>
-    <tag>HEAD</tag>
+    <tag>ebean-parent-18.6.0-FOC1</tag>
   </scm>
 
   <dependencies>
     <dependency>
       <groupId>io.ebean</groupId>
       <artifactId>ebean-api</artifactId>
-      <version>18.6.0-FOC1-SNAPSHOT</version>
+      <version>18.6.0-FOC1</version>
     </dependency>
 
     <dependency>
