@@ -305,6 +305,13 @@ public final class InterceptReadWrite extends InterceptBase {
   public void setLoaded() {
     this.state = STATE_LOADED;
     this.owner._ebean_setEmbeddedLoaded();
+    // The generated method on the owner does not see embedded fields declared by extensions.
+    final ExtensionAccessors extensions = owner._ebean_getExtensionAccessors();
+    if (extensions != ExtensionAccessors.NONE) {
+      for (ExtensionAccessor accessor : extensions) {
+        getExtensionBean(accessor)._ebean_setEmbeddedLoaded();
+      }
+    }
     this.lazyLoadProperty = -1;
     this.origValues = null;
     // after save, transfer the mutable next values back to mutable info
@@ -525,7 +532,7 @@ public final class InterceptReadWrite extends InterceptBase {
         props.add((prefix == null ? property(i) : prefix + property(i)));
       } else if ((flags[i] & FLAG_EMBEDDED_DIRTY) != 0) {
         // an embedded property has been changed - recurse
-        final EntityBean embeddedBean = (EntityBean) owner._ebean_getField(i);
+        final EntityBean embeddedBean = (EntityBean) value(i);
         embeddedBean._ebean_getIntercept().addDirtyPropertyNames(props, property(i) + ".");
       }
     }
@@ -570,7 +577,7 @@ public final class InterceptReadWrite extends InterceptBase {
         }
       } else if ((flags[i] & FLAG_EMBEDDED_DIRTY) != 0) {
         // an embedded property has been changed - recurse
-        final EntityBean embeddedBean = (EntityBean) owner._ebean_getField(i);
+        final EntityBean embeddedBean = (EntityBean) value(i);
         embeddedBean._ebean_getIntercept().addDirtyPropertyValues(dirtyValues, property(i) + ".");
       }
     }
@@ -589,7 +596,7 @@ public final class InterceptReadWrite extends InterceptBase {
         }
       } else if ((flags[i] & FLAG_EMBEDDED_DIRTY) != 0) {
         // an embedded property has been changed - recurse
-        final EntityBean embeddedBean = (EntityBean) owner._ebean_getField(i);
+        final EntityBean embeddedBean = (EntityBean) value(i);
         visitor.visitPush(i);
         embeddedBean._ebean_getIntercept().addDirtyPropertyValues(visitor);
         visitor.visitPop();
@@ -616,7 +623,7 @@ public final class InterceptReadWrite extends InterceptBase {
       } else if ((flags[i] & FLAG_EMBEDDED_DIRTY) != 0) {
         // an embedded property has been changed - recurse
         sb.append(i).append('[');
-        ((EntityBean) owner._ebean_getField(i))._ebean_getIntercept().addDirtyPropertyKey(sb);
+        ((EntityBean) value(i))._ebean_getIntercept().addDirtyPropertyKey(sb);
         sb.append(']');
       }
     }
