@@ -13,7 +13,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.tests.model.basic.EBasicChangeLog;
+import org.tests.model.embedded.Eembeddable;
 import org.tests.model.json.PlainBean;
+import org.tests.model.virtualprop.VirtualEmbeddedBase;
+import org.tests.model.virtualprop.ext.EmbeddedExtension;
+import org.tests.model.virtualprop.ext.Extension1;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -168,6 +172,27 @@ public class TestChangeLog extends BaseTestCase {
     assertThat(change.getData()).doesNotContain("\"plainBean\"");
   }
 
+  @Test
+  void testEmbeddedExtensionChangeLog() throws Exception {
+    var bean = new VirtualEmbeddedBase();
+    var details = new Eembeddable();
+    details.setDescription("before");
+    EmbeddedExtension.get(bean).setDetails(details);
+    server.save(bean);
+    assertThat(firstChange().getEvent()).isEqualTo(ChangeType.INSERT);
+
+    var found = server.find(VirtualEmbeddedBase.class, bean.getId());
+    EmbeddedExtension.get(found).getDetails().setDescription("after");
+    server.save(found);
+
+    BeanChange change = firstChange();
+    ObjectMapper mapper = changeLogListener.objectMapper;
+    assertThat(change.getEvent()).isEqualTo(ChangeType.UPDATE);
+    assertThat(mapper.readTree(change.getOldData())).isEqualTo(mapper.readTree("{\"details\":{\"description\":\"before\"}}"));
+    assertThat(mapper.readTree(change.getData())).isEqualTo(mapper.readTree("{\"details\":{\"description\":\"after\"}}"));
+    server.delete(found);
+  }
+
   private Database createServer() {
 
     DatabaseBuilder config = Database.builder();
@@ -181,6 +206,10 @@ public class TestChangeLog extends BaseTestCase {
     config.setChangeLogAsync(false);
 
     config.addClass(EBasicChangeLog.class);
+    config.addClass(VirtualEmbeddedBase.class);
+    config.addClass(Extension1.class);
+    config.addClass(EmbeddedExtension.class);
+    config.addClass(Eembeddable.class);
     config.setChangeLogPrepare(changeLogPrepare);
     config.setChangeLogListener(changeLogListener);
     config.setChangeLogRegister(changeLogRegister);

@@ -2,6 +2,8 @@ package org.tests.model.virtualprop.ext;
 
 import io.ebean.DB;
 import io.ebean.Database;
+import io.ebean.PersistenceContextScope;
+import io.ebean.Transaction;
 import io.ebean.ValuePair;
 import io.ebean.bean.BeanDiffVisitor;
 import io.ebean.bean.EntityBean;
@@ -10,9 +12,12 @@ import io.ebean.plugin.BeanType;
 import io.ebean.test.LoggedSql;
 import io.ebeaninternal.server.deploy.BeanProperty;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.tests.model.embedded.Eembeddable;
 import org.tests.model.virtualprop.AbstractVirtualBase;
 import org.tests.model.virtualprop.VirtualBase;
 import org.tests.model.virtualprop.VirtualBaseA;
+import org.tests.model.virtualprop.VirtualEmbeddedBase;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
@@ -22,6 +27,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 
 
 /**
@@ -263,5 +270,121 @@ public class TestVirtualProps {
     assertThat(visited).containsOnly(entry(ebi.findProperty("ext"), Arrays.asList("after", "before")));
 
     db.delete(found);
+  }
+
+  @Test
+  void testEmbeddedExtensionDeployment() {
+    BeanType<VirtualEmbeddedBase> beanType = db.pluginApi().beanType(VirtualEmbeddedBase.class);
+    assertThat(beanType.property("details")).isInstanceOfSatisfying(BeanProperty.class,
+      property -> assertThat(property.isEmbedded()).isTrue());
+  }
+
+  @Test
+  void testEmbeddedExtensionSaveAndLoad() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = saveAndReload();
+      var details = EmbeddedExtension.get(bean).getDetails();
+      var intercept = ((EntityBean) bean)._ebean_getIntercept();
+      assertThat(details.getDescription()).isEqualTo("before");
+      assertThat(intercept.isEmbeddedNewOrDirty(details)).isFalse();
+
+      details.setDescription("after");
+      assertThat(intercept.isEmbeddedNewOrDirty(details)).isTrue();
+      db.save(bean);
+
+      assertThat(intercept.isEmbeddedNewOrDirty(details)).isFalse();
+      var reloaded = reload(bean.getId());
+      assertThat(EmbeddedExtension.get(reloaded).getDetails().getDescription()).isEqualTo("after");
+    }
+  }
+
+  @Test
+  void testEmbeddedExtensionDirtyValues() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = saveAndReload();
+
+      EmbeddedExtension.get(bean).getDetails().setDescription("after");
+
+      Map<String, ValuePair> values = db.beanState(bean).dirtyValues();
+      assertThat(values).containsOnlyKeys("details.description");
+      assertThat(values.get("details.description"))
+        .extracting(ValuePair::getNewValue, ValuePair::getOldValue)
+        .containsExactly("after", "before");
+    }
+  }
+
+  @Test
+  void testEmbeddedExtensionChangedProps() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = saveAndReload();
+
+      EmbeddedExtension.get(bean).getDetails().setDescription("after");
+
+      assertThat(db.beanState(bean).changedProps()).containsExactly("details.description");
+    }
+  }
+
+  @Test
+  void testEmbeddedExtensionDiff() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = saveAndReload();
+      var details = EmbeddedExtension.get(bean).getDetails();
+      var intercept = ((EntityBean) bean)._ebean_getIntercept();
+      var detailsIntercept = ((EntityBean) details)._ebean_getIntercept();
+      BeanDiffVisitor visitor = mock(BeanDiffVisitor.class);
+
+      details.setDescription("after");
+      intercept.addDirtyPropertyValues(visitor);
+
+      InOrder order = inOrder(visitor);
+      order.verify(visitor).visitPush(intercept.findProperty("details"));
+      order.verify(visitor).visit(detailsIntercept.findProperty("description"), "after", "before");
+      order.verify(visitor).visitPop();
+      order.verifyNoMoreInteractions();
+    }
+  }
+
+  @Test
+  void testEmbeddedExtensionDirtyKey() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = saveAndReload();
+      var details = EmbeddedExtension.get(bean).getDetails();
+      var intercept = ((EntityBean) bean)._ebean_getIntercept();
+      int detailsIndex = intercept.findProperty("details");
+      int descriptionIndex = ((EntityBean) details)._ebean_getIntercept().findProperty("description");
+
+      details.setDescription("after");
+
+      assertThat(intercept.dirtyPropertyKey().toString()).isEqualTo(detailsIndex + "[" + descriptionIndex + ",]");
+    }
+  }
+
+  @Test
+  void testEmbeddedExtensionNull() {
+    try (Transaction txn = db.beginTransaction()) {
+      var bean = new VirtualEmbeddedBase();
+      db.save(bean);
+
+      var found = reload(bean.getId());
+
+      assertThat(EmbeddedExtension.get(found).getDetails()).isNull();
+      assertThat(db.beanState(found).changedProps()).isEmpty();
+    }
+  }
+
+  private VirtualEmbeddedBase saveAndReload() {
+    var bean = new VirtualEmbeddedBase();
+    var details = new Eembeddable();
+    details.setDescription("before");
+    EmbeddedExtension.get(bean).setDetails(details);
+    db.save(bean);
+    return reload(bean.getId());
+  }
+
+  private VirtualEmbeddedBase reload(int id) {
+    return db.find(VirtualEmbeddedBase.class)
+      .setPersistenceContextScope(PersistenceContextScope.QUERY)
+      .setId(id)
+      .findOne();
   }
 }
